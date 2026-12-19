@@ -44,8 +44,9 @@ El objetivo es implementarlo de principio a fin, compararlo con kernels clásico
 │   ├── teoria_algoritmos/        Resumen de Deutsch, Deutsch-Jozsa, Simon y Grover
 │   └── codigo_algoritmos/        Los cuatro algoritmos implementados en Qiskit
 ├── 3_kernel_cuantico/
-│   ├── articulos/                Los artículos de base y tres recientes; capítulo «Kernels cuánticos»
-│   └── codigo_experimento/       Kernel ZZ, SVM dual con kernel, disparos y reproducción de Havlíček et al.
+│   ├── articulos/                Cinco artículos, cada uno con su resumen; capítulo «Kernels cuánticos»
+│   ├── codigo_experimento/       Kernel ZZ, SVM dual con kernel, disparos y reproducción de Havlíček et al.
+│   └── codigo_articulos/         Pendiente: experimentos propios con otros conjuntos de datos
 ├── requirements.txt
 └── LICENSE
 ```
@@ -78,7 +79,8 @@ Probado con Python 3.9 y Qiskit 2.2.3. Los documentos LaTeX se compilan con `pdf
 - [x] Kernels cuánticos: teoremas de Schuld y Killoran, mapa ZZ, el kernel es semidefinido positivo
 - [x] SVM dual de margen suave con kernel genérico, validada contra `sklearn.svm.SVC`
 - [x] Estimación con disparos y corrección de matrices no semidefinidas; reproducción del experimento de Havlíček et al.
-- [ ] Más conjuntos de datos, comparación con kernels clásicos y limitaciones (concentración exponencial)
+- [x] Lectura de tres artículos recientes (Sipakov, Bhalgami, Do y Nguyen), con resúmenes
+- [ ] Experimentos propios con otros conjuntos de datos, comparación con kernels clásicos y limitaciones (concentración exponencial)
 
 ## Referencias principales
 
@@ -91,4 +93,4 @@ Probado con Python 3.9 y Qiskit 2.2.3. Los documentos LaTeX se compilan con `pdf
 
 ## Licencia
 
-El código (archivos `.py` y `.ipynb`) se distribuye bajo licencia MIT (ver [`LICENSE`](LICENSE)). Los apuntes (archivos `.tex` y `.pdf`) son material propio de estudio; © Elia Torres Simón, todos los derechos reservados. Los datos de `1_svm/codigo/billetes.csv` conservan su licencia original (CC BY 4.0).
+El código (archivos `.py` y `.ipynb`) se distribuye bajo licencia MIT (ver [`LICENSE`](LICENSE)). Los apuntes (archivos `.tex` y `.pdf`) son material propio de estudio; © Elia Torres Simón, todos los derechos reservados. Los datos de `1_svm/codigo/billetes.csv` conservan su licencia original (CC BY 4.0). Los PDF de los artículos de `3_kernel_cuantico/articulos/` son de sus autores y se incluyen bajo su licencia CC BY 4.0 (detalles en su README).
