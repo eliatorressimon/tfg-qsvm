@@ -27,3 +27,6 @@ env/
 .DS_Store
 .vscode/
 .idea/
+
+# Datos de Havlíček et al. (no son míos; ver 3_kernel_cuantico/codigo_experimento/datos/LEEME.md)
+3_kernel_cuantico/codigo_experimento/datos/*.csv

@@ -4,7 +4,7 @@ Trabajo de Fin de Grado del Grado en Matemáticas, Universidad Complutense de Ma
 
 **Autora:** Elia Torres Simón · **Tutor:** Luis Fernando Llana Díaz · **Entrega prevista:** julio de 2027 (trabajo en curso)
 
-> **In English.** Bachelor's thesis in Mathematics (Complutense University of Madrid) on *quantum kernel methods*: support vector machines whose kernel is estimated on a quantum computer, following Havlíček et al. (Nature, 2019). The repository contains my own SVM implementations (primal soft-margin by subgradient descent, and the hard-margin dual solved with SLSQP, checked against scikit-learn), Qiskit notebooks verifying the quantum-computing results the thesis relies on (including a first fidelity-kernel estimate), and my study notes in LaTeX. Next steps: a soft-margin kernel SVM, a quantum kernel built with `ZZFeatureMap`, and experiments on shot noise and exponential concentration. The documentation is in Spanish.
+> **In English.** Bachelor's thesis in Mathematics (Complutense University of Madrid) on *quantum kernel methods*: support vector machines whose kernel is estimated on a quantum computer, following Havlíček et al. (Nature, 2019). The repository is organised in three parts: (1) SVM theory and my own implementations (primal soft margin by subgradient descent, hard-margin dual with SLSQP, checked against scikit-learn); (2) quantum computing notes, from the fundamentals to the Deutsch, Deutsch–Jozsa, Simon and Grover algorithms, with Qiskit notebooks; (3) the quantum-kernel chapter (theory with full proofs, the ZZ feature map, finite-shot estimation and the correction of non-PSD kernel matrices) and the code that reproduces Havlíček et al.'s direct-kernel experiment. The documentation is in Spanish.
 
 ## La idea
 
@@ -18,34 +18,39 @@ El objetivo es implementarlo de principio a fin, compararlo con kernels clásico
 
 ## Resultados hasta ahora
 
-**SVM de margen duro por la vía dual** (`svm/svm_dual.py`, Iris Setosa frente a Versicolor, con el largo del sépalo y el del pétalo). El dual se resuelve con SLSQP imponiendo $\alpha_i \ge 0$ y $\sum_i \alpha_i y_i = 0$. Salen 2 vectores de soporte, con largo del pétalo 1.9 y 3.0, y la solución es $w = (0,\ 20/11) \approx (0,\ 1.818)$, $b = -49/11 \approx -4.455$: la frontera es la recta "largo del pétalo $= 2.45$", justo a mitad de los dos vectores de soporte, y el ancho del margen es $2/\lVert w\rVert = 1.1 = 3.0 - 1.9$. El script comprueba las condiciones KKT ($\sum_i \alpha_i y_i \approx 10^{-14}$, $\min_i y_i(w^Tx_i + b) = 1.0000$) y `sklearn.svm.SVC` con kernel lineal y $C = 10^6$ da la misma frontera ($w \approx (0.001,\ 1.818)$, $b \approx -4.460$).
+**SVM de margen duro por la vía dual** (`1_svm/codigo/svm_dual.py`, Iris Setosa frente a Versicolor, con el largo del sépalo y el del pétalo). El dual se resuelve con SLSQP imponiendo $\alpha_i \ge 0$ y $\sum_i \alpha_i y_i = 0$. Salen 2 vectores de soporte, con largo del pétalo 1.9 y 3.0, y la solución es $w = (0,\ 20/11) \approx (0,\ 1.818)$, $b = -49/11 \approx -4.455$: la frontera es la recta "largo del pétalo $= 2.45$", justo a mitad de los dos vectores de soporte, y el ancho del margen es $2/\lVert w\rVert = 1.1 = 3.0 - 1.9$. El script comprueba las condiciones KKT ($\sum_i \alpha_i y_i \approx 10^{-14}$, $\min_i y_i(w^Tx_i + b) = 1.0000$) y `sklearn.svm.SVC` con kernel lineal y $C = 10^6$ da la misma frontera ($w \approx (0.001,\ 1.818)$, $b \approx -4.460$).
 
 <p align="center">
-  <img src="apuntes/cuaderno_tfg/diagrama2.png" alt="Frontera de margen duro y vectores de soporte en Iris" width="560">
+  <img src="1_svm/teoria/diagrama2.png" alt="Frontera de margen duro y vectores de soporte en Iris" width="560">
 </p>
 
-**Primer kernel cuántico** (`notebooks/qiskit_leccion3.ipynb`, experimento 8). Con la codificación de un qubit $|\phi(x)\rangle = R_y(x)|0\rangle$, el kernel exacto para $x = 0.3$, $y = 1.2$ es $\cos^2\frac{x-y}{2} = 0.8108$; el circuito de estimación con 10 000 disparos da 0.8143 en la ejecución guardada en el notebook, dentro del error típico $\sqrt{K(1-K)/N} \approx 0.004$.
+**Primer kernel cuántico** (`2_cuantica/teoria_fundamentos/notebooks_qiskit/qiskit_leccion3.ipynb`, experimento 8). Con la codificación de un qubit $|\phi(x)\rangle = R_y(x)|0\rangle$, el kernel exacto para $x = 0.3$, $y = 1.2$ es $\cos^2\frac{x-y}{2} = 0.8108$; el circuito de estimación con 10 000 disparos da 0.8143 en la ejecución guardada en el notebook, dentro del error típico $\sqrt{K(1-K)/N} \approx 0.004$.
+
+**Reproducción del experimento de Havlíček et al.** (`3_kernel_cuantico/codigo_experimento/`). Con el kernel exacto del mapa ZZ de dos qubits y mi SVM dual sobre los mismos 40 puntos de entrenamiento del artículo, la exactitud en los puntos de prueba es del 100 %, 99,75 % y 98,75 % en los conjuntos I, II y III (el artículo, con el kernel medido en el ordenador de IBM, obtiene 100 %, 100 % y 94,75 %). La SVM propia da los mismos vectores soporte que `sklearn.svm.SVC`, y la matriz del kernel tiene rango exactamente 16 = 4², como predice la teoría. Al estimar el kernel con un número finito de disparos, la matriz estimada con 40 puntos no es nunca semidefinida positiva; el capítulo explica por qué y cómo corregirla.
 
 ## Estructura del repositorio
 
 ```
-├── svm/
-│   ├── svm_primal.py         SVM lineal de margen suave, primal, descenso de subgradiente (billetes)
-│   └── svm_dual.py           SVM lineal de margen duro, dual con SLSQP (Iris)
-├── notebooks/
-│   ├── qiskit_leccion1.ipynb Sistemas individuales: regla de Born, fase global, interferencia
-│   ├── qiskit_leccion2.ipynb Sistemas múltiples: producto tensorial, entrelazamiento, estados de Bell
-│   └── qiskit_leccion3.ipynb Circuitos: medición, no clonación y estimación de un kernel cuántico
-├── apuntes/
-│   ├── cuaderno_cuantica/    Apuntes de computación cuántica (LaTeX, PDF de 105 páginas y figuras)
-│   └── cuaderno_tfg/         Cuaderno de investigación: teoría de SVM, kernels y hoja de ruta
-├── datos/
-│   └── billetes.csv          Banknote Authentication (UCI); fuente y licencia en datos/README.md
+├── 1_svm/
+│   ├── teoria/                   SVM: margen, dual, KKT, kernels, margen suave (LaTeX y PDF)
+│   └── codigo/
+│       ├── svm_primal.py         Margen flexible en el primal, descenso de subgradiente (billetes)
+│       ├── svm_dual.py           Margen estricto por la vía dual con SLSQP (Iris)
+│       └── billetes.csv          Banknote Authentication (UCI); fuente y licencia en billetes_LEEME.md
+├── 2_cuantica/
+│   ├── teoria_fundamentos/       Apuntes de computación cuántica (un sistema, varios sistemas, circuitos)
+│   │   ├── cnot_composicion/     Del circuito a la matriz: composición con la CNOT
+│   │   └── notebooks_qiskit/     Comprobaciones en Qiskit de los apuntes, incluido un primer kernel
+│   ├── teoria_algoritmos/        Resumen de Deutsch, Deutsch-Jozsa, Simon y Grover
+│   └── codigo_algoritmos/        Los cuatro algoritmos implementados en Qiskit
+├── 3_kernel_cuantico/
+│   ├── articulos/                Los artículos de base y tres recientes; capítulo «Kernels cuánticos»
+│   └── codigo_experimento/       Kernel ZZ, SVM dual con kernel, disparos y reproducción de Havlíček et al.
 ├── requirements.txt
 └── LICENSE
 ```
 
-Los notebooks guardan sus figuras en `apuntes/cuaderno_cuantica/` y los scripts de SVM en `apuntes/cuaderno_tfg/`, que es donde las usan los documentos LaTeX.
+Los scripts y notebooks guardan sus figuras junto al documento LaTeX que las usa.
 
 ## Cómo ejecutarlo
 
@@ -56,22 +61,24 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-python svm/svm_primal.py      # margen suave, primal
-python svm/svm_dual.py        # margen duro, dual
-jupyter notebook notebooks/   # experimentos en Qiskit
+python 1_svm/codigo/svm_primal.py                         # margen suave, primal
+python 1_svm/codigo/svm_dual.py                           # margen duro, dual
+jupyter notebook 2_cuantica/                              # notebooks de Qiskit
+python 3_kernel_cuantico/codigo_experimento/experimento.py   # necesita los datos de Havlíček (ver su LEEME)
 ```
 
-Probado con Python 3.9 y Qiskit 2.2.3. Los PDF de `apuntes/` se compilan con `pdflatex` (el cuaderno de cuántica usa `quantikz` para los circuitos).
+Probado con Python 3.9 y Qiskit 2.2.3. Los documentos LaTeX se compilan con `pdflatex` (el cuaderno de cuántica usa `quantikz` para los circuitos).
 
 ## Estado
 
 - [x] Teoría de SVM: primal, dual, KKT, kernels, margen suave
 - [x] SVM primal de margen suave (subgradiente) y dual de margen duro (SLSQP)
 - [x] Fundamentos de computación cuántica: un sistema, varios sistemas, circuitos
-- [x] Experimentos en Qiskit, incluida la estimación de un kernel sencillo
-- [ ] Dual de margen suave con kernel genérico, validado contra `sklearn.svm.SVC`
-- [ ] Kernel cuántico con `ZZFeatureMap`, demostración de que es semidefinido positivo y QSVM completa
-- [ ] Experimentos comparativos (lineal, RBF, cuántico), efecto de los disparos y concentración
+- [x] Algoritmos cuánticos: Deutsch, Deutsch-Jozsa, Simon y Grover, en teoría y en Qiskit
+- [x] Kernels cuánticos: teoremas de Schuld y Killoran, mapa ZZ, el kernel es semidefinido positivo
+- [x] SVM dual de margen suave con kernel genérico, validada contra `sklearn.svm.SVC`
+- [x] Estimación con disparos y corrección de matrices no semidefinidas; reproducción del experimento de Havlíček et al.
+- [ ] Más conjuntos de datos, comparación con kernels clásicos y limitaciones (concentración exponencial)
 
 ## Referencias principales
 
@@ -84,4 +91,4 @@ Probado con Python 3.9 y Qiskit 2.2.3. Los PDF de `apuntes/` se compilan con `pd
 
 ## Licencia
 
-El código (`svm/` y `notebooks/`) se distribuye bajo licencia MIT (ver [`LICENSE`](LICENSE)). Los apuntes de `apuntes/` son material propio de estudio, basado en el curso de J. Watrous citado arriba; © Elia Torres Simón, todos los derechos reservados. Los datos de `datos/` conservan su licencia original (CC BY 4.0).
+El código (archivos `.py` y `.ipynb`) se distribuye bajo licencia MIT (ver [`LICENSE`](LICENSE)). Los apuntes (archivos `.tex` y `.pdf`) son material propio de estudio; © Elia Torres Simón, todos los derechos reservados. Los datos de `1_svm/codigo/billetes.csv` conservan su licencia original (CC BY 4.0).

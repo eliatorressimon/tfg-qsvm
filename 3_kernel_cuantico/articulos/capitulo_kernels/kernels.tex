@@ -1,0 +1,1604 @@
+% =====================================================================
+% Capítulo Kernels cuánticos (Elia Torres Simón). Versión de lectura.
+% Un solo fichero: compila en Overleaf con pdfLaTeX, sin Biber.
+% Solo necesita, junto a este fichero, la carpeta figuras/ con los 5 PDF.
+% Cada sección y cada subsección empiezan en página nueva (ver preámbulo).
+% =====================================================================
+\documentclass[11pt,a4paper,oneside,openany]{book}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-noshorthands,es-tabla]{babel}
+\usepackage[a4paper,top=2.8cm,bottom=2.8cm,left=2.8cm,right=2.8cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{icomma}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{etoolbox}
+\usepackage{fancyhdr}
+\setlength{\emergencystretch}{2em}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=black]{hyperref}
+
+% --- Más aire: interlineado, separación entre párrafos y listas ------
+\linespread{1.15}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.9em plus 0.2em minus 0.1em}
+\setlist{itemsep=0.5em,topsep=0.6em}
+\setlength{\abovedisplayskip}{0.9em plus 0.2em}
+\setlength{\belowdisplayskip}{0.9em plus 0.2em}
+
+% --- Cada sección y cada subsección en página nueva ------------------
+% (la primera subsección de una sección va en la misma página que el
+%  título de la sección, para no dejar páginas con solo un título)
+\newif\ifprimerasub
+\pretocmd{\section}{\clearpage\global\primerasubtrue}{}{}
+\pretocmd{\subsection}{\ifprimerasub\global\primerasubfalse\else\clearpage\fi}{}{}
+
+% --- Cabecera: solo el número de página, sin el nombre del capítulo --
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% --- Títulos de las partes de los ejemplos (Sección 4.7) -------------
+\newcommand{\parte}[1]{\par\bigskip{\bfseries #1}\par\nopagebreak}
+
+% --- Algoritmos en castellano ---------------------------------------
+\floatname{algorithm}{Algoritmo}
+\algrenewcommand\algorithmicrequire{\textbf{Entrada:}}
+\algrenewcommand\algorithmicensure{\textbf{Salida:}}
+\algrenewcommand\algorithmicfor{\textbf{para}}
+\algrenewcommand\algorithmicdo{\textbf{hacer}}
+\algrenewcommand\algorithmicend{\textbf{fin}}
+\algrenewcommand\algorithmicreturn{\textbf{devolver}}
+
+% --- Teoremas, con más espacio alrededor -----------------------------
+\newtheoremstyle{tplain}{1.4em}{1.4em}{\itshape}{}{\bfseries}{.}{0.5em}{}
+\newtheoremstyle{tdef}{1.4em}{1.4em}{\normalfont}{}{\bfseries}{.}{0.5em}{}
+\newtheoremstyle{trem}{1.4em}{1.4em}{\normalfont}{}{\itshape}{.}{0.5em}{}
+\theoremstyle{tplain}
+\newtheorem{teorema}{Teorema}[chapter]
+\newtheorem{lema}[teorema]{Lema}
+\newtheorem{proposicion}[teorema]{Proposición}
+\theoremstyle{tdef}
+\newtheorem{definicion}[teorema]{Definición}
+\newtheorem{ejemplo}[teorema]{Ejemplo}
+\theoremstyle{trem}
+\newtheorem{observacion}[teorema]{Observación}
+
+% Idea: antes de una demostración
+\newcommand{\idea}[1]{\par\textit{Idea.} #1\par}
+
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\X}{\mathcal{X}}
+\newcommand{\F}{\mathcal{F}}
+\newcommand{\Rk}{\mathcal{R}_\kappa}
+\newcommand{\Herm}{\mathrm{Herm}}
+\newcommand{\pin}[2]{\langle #1,#2\rangle}
+\newcommand{\conj}[1]{\overline{#1}}
+\newcommand{\ket}[1]{|#1\rangle}
+\newcommand{\bra}[1]{\langle #1|}
+\newcommand{\braket}[2]{\langle #1|#2\rangle}
+\newcommand{\proj}[1]{|#1\rangle\langle #1|}
+\newcommand{\Tr}{\operatorname{tr}}
+\newcommand{\spn}{\operatorname{span}}
+\newcommand{\rg}{\operatorname{rg}}
+\newcommand{\sign}{\operatorname{sign}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Prob}{\operatorname{P}}
+\newcommand{\lmin}{\lambda_{\min}}
+\newcommand{\Kh}{\widehat{K}}
+\newcommand{\Kt}{\widetilde{K}}
+
+\begin{document}
+\tableofcontents
+\setcounter{chapter}{3}   % en la memoria, ajustar al número real del capítulo
+
+% =====================================================================
+\chapter{Kernels cuánticos}\label{cap:kernels}
+% =====================================================================
+
+En el capítulo dedicado a las SVM vimos que tanto el
+problema dual como la función de decisión dependen de los datos únicamente a
+través de productos escalares. Esta observación es la que permite sustituir el
+producto escalar de $\R^d$ por un \emph{kernel} $\kappa(x,x')$, que es el producto
+interno de las imágenes de $x$ y $x'$ en un espacio de características, sin
+necesidad de calcular nunca esas imágenes. La pregunta que queda abierta es qué
+kernel elegir. Los kernels clásicos habituales (polinómico, gaussiano) son
+funciones explícitas que se evalúan en un ordenador convencional con muy poco coste.
+
+Un ordenador cuántico de $n$ qubits manipula vectores de $\C^{2^n}$, un espacio
+cuya dimensión crece exponencialmente con $n$. Si preparamos, para cada dato
+$x$, un estado cuántico $\ket{\phi(x)}$ que dependa de $x$, estamos definiendo una
+aplicación de los datos en un espacio de Hilbert, es decir, un mapa de
+características en el sentido de la teoría de kernels. Esta es la observación
+central de Schuld y Killoran \cite{schuld2019prl}: la codificación de datos
+clásicos en estados cuánticos \emph{es} un mapa de características y el producto
+interno de dos estados, que un ordenador cuántico puede estimar midiendo, es un
+kernel. Havlíček et al.\ \cite{havlicek2019nature} propusieron e implementaron en
+un procesador superconductor de dos qubits el algoritmo que aprovecha esta idea de
+la forma más directa: el ordenador cuántico se usa \emph{solo} para estimar la
+matriz de kernel, y con ella se resuelve el dual de una SVM clásica en un
+ordenador convencional. Los autores lo llaman \emph{estimación cuántica del
+kernel} (\emph{quantum kernel estimation}); en la terminología de
+\cite{schuld2019prl} es el \emph{enfoque implícito}.
+
+La ventaja de este esquema es que la optimización sigue siendo el problema
+cuadrático convexo de la SVM con su solución óptima global y que
+lo único que se pide al ordenador cuántico es preparar estados y medir. Para que
+pueda existir alguna ventaja frente a un ordenador clásico, el kernel debe ser
+difícil de calcular clásicamente: Havlíček et al.\ señalan que si el mapa produce
+solo estados producto el kernel se evalúa clásicamente en tiempo $O(n)$
+\cite[pág.~209]{havlicek2019nature}, y que la mera dimensión del espacio no basta,
+pues el kernel gaussiano ya corresponde a un espacio de características de
+dimensión infinita \cite[pág.~7]{havlicek2019sup}. Por eso usan un mapa con
+entrelazamiento, el que en Qiskit se llama \texttt{ZZFeatureMap}.
+
+
+% =====================================================================
+\section{Kernels y espacios de Hilbert con núcleo reproductor}\label{sec:k-rkhs}
+% =====================================================================
+
+\subsection{Convenios}\label{sec:convenios}
+
+Los estados cuánticos viven en espacios complejos, así que trabajamos sobre $\C$.
+Todo lo de esta sección vale igual para espacios reales: basta quitar las
+conjugaciones. Usaremos la versión real para la SVM, cuyas funciones de decisión
+son reales, y la compleja para los estados cuánticos.
+
+Seguimos la notación de Dirac, como \cite{nielsen2010quantum} y
+\cite{schuld2019prl}: el producto interno es \emph{lineal en el segundo argumento y
+antilineal en el primero}.
+
+\begin{definicion}[Producto interno {\cite[\S2.1.4, pág.~65]{nielsen2010quantum}}]\label{def:producto}
+Un \emph{producto interno} en un espacio vectorial complejo $V$ es una aplicación
+$\pin{\cdot}{\cdot}\colon V\times V\to\C$ tal que, para todos $u,v,w\in V$ y
+$\lambda\in\C$:
+\begin{enumerate}[label=(P\arabic*),leftmargin=3em]
+\item $\pin{u}{v+w}=\pin{u}{v}+\pin{u}{w}$ y $\pin{u}{\lambda v}=\lambda\pin{u}{v}$;
+\item $\pin{u}{v}=\conj{\pin{v}{u}}$;
+\item $\pin{u}{u}\ge 0$, y $\pin{u}{u}=0$ solo si $u=0$.
+\end{enumerate}
+La norma asociada es $\|u\|=\sqrt{\pin{u}{u}}$. En el caso real, (P2) es la
+simetría $\pin{u}{v}=\pin{v}{u}$.
+\end{definicion}
+
+\begin{lema}[{\cite[Ejercicio~2.6, pág.~66]{nielsen2010quantum}}]\label{lema:antilineal}
+$\pin{\lambda u+v}{w}=\conj{\lambda}\,\pin{u}{w}+\pin{v}{w}$.
+\end{lema}
+\begin{proof}
+$\pin{\lambda u+v}{w}\overset{(P2)}{=}\conj{\pin{w}{\lambda u+v}}
+\overset{(P1)}{=}\conj{\lambda\pin{w}{u}+\pin{w}{v}}
+=\conj{\lambda}\,\pin{u}{w}+\pin{v}{w}$.
+\end{proof}
+
+Un \emph{espacio de Hilbert} es un espacio con producto interno que es completo:
+toda sucesión de Cauchy converge \cite[8.21, pág.~224]{axler2020mira}. Usaremos sin
+demostrar la desigualdad de Cauchy--Schwarz $|\pin{u}{v}|\le\|u\|\,\|v\|$ y la
+desigualdad triangular $\|u+v\|\le\|u\|+\|v\|$
+\cite[8.11 y 8.15, págs.~218--219]{axler2020mira}.
+
+
+\subsection{Kernels y mapas de características}
+
+\begin{definicion}[Mapa de características {\cite[Def.~2, pág.~040504-2]{schuld2019prl}}]\label{def:mapa}
+Sea $\X$ un conjunto no vacío (los datos) y $\F$ un espacio de Hilbert (el
+\emph{espacio de características}). Un \emph{mapa de características} es una
+aplicación $\phi\colon\X\to\F$.
+\end{definicion}
+
+\begin{definicion}[Kernel {\cite[Def.~1, pág.~040504-2]{schuld2019prl}}]\label{def:kernel}
+Una función $\kappa\colon\X\times\X\to\C$ es un \emph{kernel} si para cualesquiera
+$x_1,\dots,x_M\in\X$ la \emph{matriz de Gram} $K_{ij}=\kappa(x_i,x_j)$ es
+semidefinida positiva, es decir,
+\begin{equation}\label{eq:sdp}
+c^\dagger Kc=\sum_{i,j=1}^{M}\conj{c_i}\,c_{j}\,\kappa(x_i,x_j)\ \text{ es real y }\ \ge0
+\qquad\text{para todo } c\in\C^M .
+\end{equation}
+\end{definicion}
+
+Es la condición de \emph{matriz positiva} de E.~H.~Moore
+\cite[\S2(3), pág.~344]{aronszajn1950theory}; la versión real está en
+\cite[\S2.2]{hofmann2008kernel}.\footnote{Schuld y Killoran escriben
+$\sum_{i,j}c_i\conj{c_j}\,\kappa(x_i,x_j)$ y piden $M\ge2$. Es lo mismo: basta
+cambiar $c$ por $\conj{c}$, y el caso $M=1$ sale del caso $M=2$ con $x_2=x_1$ y
+$c_2=0$.}
+
+El primer teorema de Schuld y Killoran dice que \emph{cualquier} producto interno de
+vectores de características es un kernel.
+
+\begin{teorema}[Schuld--Killoran, Teorema~1 {\cite[pág.~040504-2]{schuld2019prl}}]\label{teo:SK1}
+Si $\phi\colon\X\to\F$ es un mapa de características, entonces
+$\kappa(x,x')=\pin{\phi(x)}{\phi(x')}_\F$ es un kernel.
+\end{teorema}
+
+\idea{La forma cuadrática $c^\dagger Kc$ es la norma al cuadrado de un vector de
+$\F$, y una norma al cuadrado nunca es negativa.}
+
+\begin{proof}
+Sean $x_1,\dots,x_M\in\X$, $c\in\C^M$ y $v=\sum_{j}c_{j}\,\phi(x_{j})\in\F$. Usando
+el Lema~\ref{lema:antilineal} en el primer argumento y (P1) en el segundo,
+\[
+\pin{v}{v}_\F=\sum_{i,j}\conj{c_i}\,c_{j}\,\pin{\phi(x_i)}{\phi(x_{j})}_\F
+=\sum_{i,j}\conj{c_i}\,c_{j}\,\kappa(x_i,x_{j}).
+\]
+Por (P3), $\pin{v}{v}_\F=\|v\|^2_\F$ es real y $\ge0$.
+\end{proof}
+
+El artículo solo dice que el resultado se sigue de la definición de producto
+interno; el argumento es el de \cite[\S2.2]{hofmann2008kernel}, adaptado al caso
+complejo.
+
+La misma cuenta dice algo más, que necesitaremos al estudiar la matriz estimada
+(Sección~\ref{sec:k-estimacion}).
+
+\begin{lema}[Núcleo y rango de una matriz de Gram]\label{lema:rango}
+Sea $K$ la matriz de Gram de $x_1,\dots,x_M$ y $L\colon\C^M\to\F$,
+$L(c)=\sum_j c_j\phi(x_j)$. Entonces:
+\begin{enumerate}[label=(\alph*)]
+\item $c^\dagger Kc=\|L(c)\|_\F^2$;
+\item $Kc=0$ si y solo si $L(c)=0$;
+\item $\rg K=\dim\spn\{\phi(x_1),\dots,\phi(x_M)\}$. En particular, si
+$\dim\F=D$, entonces $\rg K\le D$, y si $M>D$ la matriz $K$ es singular.
+\end{enumerate}
+\end{lema}
+\begin{proof}
+(a) es la cuenta anterior. (b) La componente $i$ de $Kc$ es
+$\pin{\phi(x_i)}{L(c)}_\F$, así que $L(c)=0\Rightarrow Kc=0$. Si $Kc=0$, por (a)
+$\|L(c)\|^2=c^\dagger Kc=0$. (c) Por (b), $\ker K=\ker L$, y por la fórmula de las
+dimensiones $\rg K=M-\dim\ker L=\dim L(\C^M)$; la imagen de $L$ es justo el
+subespacio generado por los $\phi(x_j)$.
+\end{proof}
+
+Así, $K$ es definida positiva exactamente cuando los $\phi(x_i)$ son linealmente
+independientes. Si dos datos tienen el mismo vector de características, dos filas
+de $K$ coinciden y $\det K=0$. Por eso a un kernel solo se le pide ser
+\emph{semi}definido positivo.
+
+
+\subsection{El espacio de Hilbert con núcleo reproductor}
+
+Un mismo kernel se puede escribir como producto interno en muchos espacios de
+características distintos. Pero hay un espacio de \emph{funciones} que le
+corresponde de forma única: el RKHS. Es el puente entre las dos formas de ver la
+SVM: como un hiperplano en el espacio de características y como una función de
+decisión sobre los datos.
+
+Escribimos $\C^\X$ para el espacio de las funciones $f\colon\X\to\C$ y
+$\kappa(x,\cdot)$ para la función $y\mapsto\kappa(x,y)$.
+
+\begin{definicion}[RKHS {\cite[\S1, pág.~343]{aronszajn1950theory}}]\label{def:rkhs}
+Un \emph{espacio de Hilbert con núcleo reproductor} (RKHS) de un kernel $\kappa$
+es un subespacio $\mathcal{R}\subseteq\C^\X$ que es un espacio de Hilbert con algún
+producto interno y tal que, para todo $x\in\X$:
+\begin{enumerate}[label=(R\arabic*),leftmargin=3em]
+\item $\kappa(x,\cdot)\in\mathcal{R}$;
+\item $\pin{\kappa(x,\cdot)}{f}_{\mathcal{R}}=f(x)$ para toda $f\in\mathcal{R}$
+(\emph{propiedad reproductora}).
+\end{enumerate}
+\end{definicion}
+
+(R2) dice que evaluar una función en $x$ es lo mismo que hacer su producto interno
+con $\kappa(x,\cdot)$.\footnote{Es la forma de \cite[\S2.2.1, ec.~(15)]{hofmann2008kernel}.
+\cite{aronszajn1950theory} y \cite[Def.~1]{schuld2019sup} escriben los argumentos en
+el orden contrario porque toman el producto lineal en el primer argumento.}
+
+Para el Teorema~2 de Schuld y Killoran usaremos cuatro hechos de espacios de
+Hilbert. El complemento ortogonal de $A\subseteq\F$ es
+$A^\perp=\{u\in\F:\pin{u}{a}=0\text{ para todo }a\in A\}$.
+
+\begin{lema}[Cuatro hechos de espacios de Hilbert]\label{lema:hilbert}
+Sea $\F$ un espacio de Hilbert.
+\begin{enumerate}[label=(\alph*)]
+\item Si $v_n\to v$, entonces $\pin{u}{v_n}\to\pin{u}{v}$ y $\|v_n\|\to\|v\|$.
+\item Si $H$ es un subespacio, su clausura $\conj{H}$ es un subespacio cerrado y
+$\conj{H}^{\,\perp}=H^\perp$ \cite[8.40(d), pág.~229]{axler2020mira}.
+\item (Proyección \cite[8.43, pág.~231]{axler2020mira}.) Si $S$ es un subespacio
+cerrado, todo $w\in\F$ se escribe de forma única como $w=s+u$ con $s\in S$,
+$u\in S^\perp$. En particular, si $S^\perp=\{0\}$, entonces $S=\F$.
+\item Un subespacio cerrado de $\F$ es también un espacio de Hilbert
+\cite[8.22, pág.~224]{axler2020mira}.
+\end{enumerate}
+\end{lema}
+\begin{proof}
+(a) $|\pin{u}{v_n}-\pin{u}{v}|=|\pin{u}{v_n-v}|\le\|u\|\,\|v_n-v\|\to0$ por
+Cauchy--Schwarz, y $\bigl|\|v_n\|-\|v\|\bigr|\le\|v_n-v\|$ por la desigualdad
+triangular.
+
+(b) Si $a_n\to a$ y $b_n\to b$ con $a_n,b_n\in H$, entonces
+$a_n+\lambda b_n\in H$ tiende a $a+\lambda b$, así que $\conj H$ es un subespacio.
+Como $H\subseteq\conj H$, se tiene $\conj H^{\,\perp}\subseteq H^\perp$; y si
+$u\in H^\perp$ y $h=\lim h_n$, por (a) $\pin{u}{h}=\lim\pin{u}{h_n}=0$.
+
+(c) Si $S^\perp=\{0\}$, en $w=s+u$ ha de ser $u=0$.
+
+(d) Una sucesión de Cauchy en $S$ converge en $\F$, y el límite está en $S$ por ser
+cerrado.
+\end{proof}
+
+\begin{teorema}[Schuld--Killoran, Teorema~2 {\cite[pág.~040504-2]{schuld2019prl}}]\label{teo:SK2}
+Sea $\phi\colon\X\to\F$ un mapa de características y
+$\kappa(x,x')=\pin{\phi(x)}{\phi(x')}_\F$. Entonces el RKHS de $\kappa$ es
+\begin{equation}\label{eq:Rk}
+\Rk=\bigl\{f\colon\X\to\C\ \big|\ \text{existe } w\in\F \text{ con }
+f(x)=\pin{w}{\phi(x)}_\F\ \text{para todo } x\bigr\},
+\end{equation}
+con el producto interno \eqref{eq:prodR} de la demostración.
+\end{teorema}
+
+\idea{Cada vector $w\in\F$ da una función $f_w(x)=\pin{w}{\phi(x)}_\F$. El RKHS es
+el conjunto de todas esas funciones, y su producto interno se hereda del de $\F$.
+El único cuidado es que $w\mapsto f_w$ no es inyectiva, y por eso nos quedamos con
+los $w$ del subespacio $S$ generado por los $\phi(x)$.}
+
+Notación: $T\colon\F\to\C^\X$, $T(w)=f_w$, de modo que $\Rk=T(\F)$;
+$H=\spn\{\phi(x):x\in\X\}$ y $S=\conj{H}$, que es cerrado, es un espacio de Hilbert
+y contiene a todos los $\phi(x)$ (Lema~\ref{lema:hilbert}(b),(d)). El artículo no
+da demostración (remite a \cite{hofmann2008kernel,aronszajn1950theory}); la
+siguiente es propia.
+
+\begin{proof}
+\emph{Paso 1: $\Rk$ es un subespacio.} Por el Lema~\ref{lema:antilineal},
+$f_{w+v}=f_w+f_v$ y $f_{\lambda w}=\conj{\lambda}f_w$. Así $0=T(0)$,
+$f_w+f_v=T(w+v)$ y $\lambda f_w=T(\conj{\lambda}w)$ están en $\Rk$.
+
+\emph{Paso 2: basta con $S$, es decir, $T(S)=\Rk$.} Dada $f_w$, escribimos
+$w=s+u$ con $s\in S$, $u\in S^\perp$. Como $\phi(x)\in S$,
+$\pin{u}{\phi(x)}_\F=0$ para todo $x$, luego $f_w=f_s+f_u=f_s$.
+
+\emph{Paso 3: en $S$, $T$ es inyectiva.} Si $T(s)=T(s')$, el vector $u=s-s'\in S$
+es ortogonal a todos los $\phi(x)$, luego a $H$ y, por el
+Lema~\ref{lema:hilbert}(b), a $S$. Como $u\in S\cap S^\perp$, $\|u\|^2=0$. Llamamos
+$T^{-1}\colon\Rk\to S$ a la inversa; por la inyectividad es antilineal:
+$T^{-1}(f+g)=T^{-1}f+T^{-1}g$ y $T^{-1}(\lambda f)=\conj{\lambda}\,T^{-1}f$.
+
+\emph{Paso 4: producto interno.} Definimos
+\begin{equation}\label{eq:prodR}
+\pin{f}{g}_{\Rk}:=\pin{T^{-1}g}{T^{-1}f}_\F .
+\end{equation}
+El orden se invierte para compensar que $T^{-1}$ es antilineal: así
+$\pin{f}{\lambda g}_{\Rk}=\pin{\conj{\lambda}T^{-1}g}{T^{-1}f}_\F=\lambda\pin{f}{g}_{\Rk}$,
+que es (P1). (P2) sale de (P2) en $\F$, y (P3) de que
+$\pin{f}{f}_{\Rk}=\|T^{-1}f\|_\F^2$. Además $\|f-g\|_{\Rk}=\|T^{-1}f-T^{-1}g\|_\F$.
+
+\emph{Paso 5: completitud.} Si $(f_n)$ es de Cauchy en $\Rk$, $s_n=T^{-1}f_n$ es de
+Cauchy en $S$, converge a algún $s\in S$, y $f_n\to T(s)$.
+
+\emph{Paso 6: (R1) y (R2).} Como
+$\kappa(x,\cdot)(y)=\pin{\phi(x)}{\phi(y)}_\F=f_{\phi(x)}(y)$, se tiene
+$\kappa(x,\cdot)=T(\phi(x))\in\Rk$ y $T^{-1}\kappa(x,\cdot)=\phi(x)$. Para $f\in\Rk$,
+\[
+\pin{\kappa(x,\cdot)}{f}_{\Rk}=\pin{T^{-1}f}{\phi(x)}_\F=\bigl(T(T^{-1}f)\bigr)(x)=f(x).
+\qedhere
+\]
+\end{proof}
+
+Dos comentarios sobre el teorema.
+\begin{itemize}
+\item Hace falta restringirse a $S$: con $\X=\R$, $\F=\C^2$ y $\phi(x)=(x,0)$, el
+vector $w=(0,1)$ da $f_w=0$ sin ser $w=0$.
+\item Los elementos de $\Rk$ son los \emph{modelos lineales} en el espacio de
+características: $w$ es el vector normal de un hiperplano y $x$ está en la frontera
+de decisión cuando $\phi(x)\perp w$ \cite[pág.~040504-2]{schuld2019prl}. Además
+$\|f_w\|_{\Rk}=\|P_Sw\|_\F$: minimizar la norma de la función es minimizar la del
+vector normal, que es lo que hace la SVM.
+\end{itemize}
+
+Decimos \emph{el} RKHS porque es único:
+
+\begin{proposicion}[Unicidad {\cite[\S2(4), pág.~344]{aronszajn1950theory}}]\label{prop:unicidad}
+Dos RKHS de un mismo kernel coinciden como conjuntos y tienen el mismo producto
+interno.
+\end{proposicion}
+
+\idea{Los dos espacios contienen las combinaciones finitas de funciones
+$\kappa(x,\cdot)$, donde el producto interno está fijado por (R2); todo lo demás
+son límites de ellas.} Aronszajn enuncia el resultado y esboza esta idea (en
+\cite[\S2.2.1]{hofmann2008kernel} aparece como teorema de Moore--Aronszajn); los
+detalles son nuestros.
+
+\begin{proof}
+Sean $\mathcal{R}_1,\mathcal{R}_2$ dos RKHS y
+$H_0=\spn\{\kappa(x,\cdot):x\in\X\}$, que está en ambos por (R1). Aplicando (R2)
+con $f=\kappa(y,\cdot)$,
+$\pin{\kappa(x,\cdot)}{\kappa(y,\cdot)}_{\mathcal{R}_i}=\kappa(y,x)$, así que en
+$H_0$ los dos productos internos coinciden. Además, por (R2) y Cauchy--Schwarz,
+$|f(x)|\le\|\kappa(x,\cdot)\|\,\|f\|$: convergencia en norma implica convergencia
+punto a punto.
+
+$H_0$ es denso en $\mathcal{R}_i$: si $f\perp H_0$, entonces
+$f(x)=\pin{\kappa(x,\cdot)}{f}=0$ para todo $x$; así $H_0^\perp=\{0\}$ y, por el
+Lema~\ref{lema:hilbert}(b),(c), $\conj{H_0}=\mathcal{R}_i$.
+
+Sea $f\in\mathcal{R}_1$ y $g_n\in H_0$ con $g_n\to f$ en $\mathcal{R}_1$. Como las
+normas coinciden en $H_0$, $(g_n)$ es de Cauchy en $\mathcal{R}_2$ y converge allí
+a cierta $h$. Punto a punto, $f(x)=\lim g_n(x)=h(x)$, luego $f=h\in\mathcal{R}_2$ y
+$\|f\|_{\mathcal{R}_2}=\lim\|g_n\|=\|f\|_{\mathcal{R}_1}$. Por simetría los
+espacios coinciden con la misma norma, y los productos internos coinciden por la
+identidad de polarización
+$\pin{f}{g}=\frac14\sum_{k=0}^{3}i^{-k}\|f+i^kg\|^2$
+(cf.~\cite[\S8A, Ejercicio~14, pág.~221]{axler2020mira}); en el caso real,
+$\pin{f}{g}=\frac14\bigl(\|f+g\|^2-\|f-g\|^2\bigr)$.
+\end{proof}
+
+
+\subsection{El teorema del representante}\label{sec:representante}
+
+Aquí está la importancia práctica de todo lo anterior: en muchos problemas de
+aprendizaje planteados en el RKHS, la solución óptima es una combinación finita de
+funciones $\kappa(x_i,\cdot)$ centradas en los datos de entrenamiento
+\cite[ec.~(2)]{schuld2019prl}.
+
+El enunciado es el de \cite[Teorema~1, pág.~1]{schuld2019sup}, que remite a
+\cite{scholkopf2001representer}. Lo escribimos en el caso real, que es el de la SVM,
+y dejamos que el coste valga $+\infty$ para poder incluir restricciones.
+
+\begin{teorema}[Teorema del representante]\label{teo:representante}
+Sea $\kappa$ un kernel real, $\Rk$ su RKHS, $x_1,\dots,x_M\in\X$,
+$L\colon\R^M\to(-\infty,+\infty]$ cualquier función y $g\colon[0,\infty)\to\R$
+estrictamente creciente. Si $f^*\in\Rk$ minimiza
+\[
+J(f)=L\bigl(f(x_1),\dots,f(x_M)\bigr)+g\bigl(\|f\|_{\Rk}\bigr)
+\]
+y $J(f^*)<+\infty$, entonces $f^*=\sum_{i=1}^{M}\beta_i\,\kappa(x_i,\cdot)$ para
+ciertos $\beta_i\in\R$.
+\end{teorema}
+
+\idea{Lo que se sale del subespacio generado por los $\kappa(x_i,\cdot)$ no cambia
+los valores en los datos, y solo hace crecer la norma.}
+
+\begin{proof}
+Sea $H_0=\spn\{\kappa(x_1,\cdot),\dots,\kappa(x_M,\cdot)\}$, con base ortonormal
+$e_1,\dots,e_r$. Ponemos $f_0=\sum_k\pin{e_k}{f^*}e_k\in H_0$ y $f_\perp=f^*-f_0$,
+que es ortogonal a $H_0$. Por la propiedad reproductora,
+\[
+f_\perp(x_i)=\pin{\kappa(x_i,\cdot)}{f_\perp}=0,\qquad\text{así que}\qquad
+f^*(x_i)=f_0(x_i)\quad(i=1,\dots,M),
+\]
+y por Pitágoras $\|f^*\|^2=\|f_0\|^2+\|f_\perp\|^2$. Si fuera $f_\perp\neq0$,
+tendríamos $\|f_0\|<\|f^*\|$ y $J(f_0)<J(f^*)$, en contra de que $f^*$ es mínimo.
+Luego $f^*=f_0\in H_0$.
+\end{proof}
+
+\paragraph{Qué significa para la SVM.} La SVM de margen flexible (en inglés,
+\emph{soft margin}: se permite que algunos datos violen el margen pagando una
+penalización) en el RKHS minimiza
+$\tfrac12\|f\|^2+C\sum_i\max\bigl(0,1-y_i(f(x_i)+b)\bigr)$ en $f\in\Rk$ y $b\in\R$.
+Para cada $b$ fijo es un coste como el del teorema, con $g(t)=t^2/2$. (La SVM de
+margen estricto, en inglés \emph{hard margin}, que no permite ninguna violación,
+también: $L=0$ si se cumplen todas las restricciones $y_i(f(x_i)+b)\ge1$ y
+$L=+\infty$ si no.) Por tanto la solución es $f^*=\sum_i\beta_i\kappa(x_i,\cdot)$, y
+la función de decisión es $\sign\bigl(\sum_i\beta_i\kappa(x_i,x)+b^*\bigr)$.
+
+\textbf{Conclusión: para entrenar y para clasificar basta saber evaluar el kernel en
+pares de datos.} Esta es la base del enfoque implícito
+\cite[págs.~040504-2 y~040504-3]{schuld2019prl}.
+
+
+% =====================================================================
+\section{El kernel cuántico}\label{sec:k-cuantico}
+% =====================================================================
+
+\subsection{De los datos a las matrices densidad}
+
+Sea $\X\subseteq\R^d$ y consideremos $n$ qubits, cuyo espacio de estados es
+$\C^{2^n}$ con $\braket{\psi}{\chi}=\sum_k\conj{\psi_k}\chi_k$. Codificamos cada
+dato con un circuito $U(x)$ que actúa sobre $\ket{0^n}=\ket{0\cdots0}$:
+\[
+x\longmapsto\ket{\phi(x)}=U(x)\ket{0^n}.
+\]
+Esto es un mapa de características con $\F=\C^{2^n}$ (el \emph{mapa de
+características cuántico} de \cite[pág.~040504-2]{schuld2019prl}), y por el
+Teorema~\ref{teo:SK1} $\braket{\phi(x)}{\phi(x')}$ es un kernel complejo.
+
+\paragraph{El problema: la fase global.} Ese kernel no es una magnitud física. Los
+vectores $\ket{\psi}$ y $e^{i\theta}\ket{\psi}$ dan las mismas probabilidades en
+cualquier medida, es decir, son el mismo estado
+\cite[\S2.2.7, pág.~93]{nielsen2010quantum}; pero
+$\braket{\phi(x)}{e^{i\theta}\phi(x')}=e^{i\theta}\braket{\phi(x)}{\phi(x')}$
+cambia. Havlíček et al.\ observan que, por lo mismo, $\C^{2^n}$ no sirve para
+separar con un hiperplano: $\ket{\psi}$ y $-\ket{\psi}$ son el mismo estado y pueden
+caer a lados opuestos \cite[pág.~211]{havlicek2019nature},
+\cite[\S III.B, pág.~8]{havlicek2019sup}.
+
+\paragraph{La solución: la matriz densidad.} Usamos como vector de características
+$\rho(x)=\proj{\phi(x)}$, que no cambia al multiplicar $\ket{\phi(x)}$ por una fase
+\cite[pág.~100]{nielsen2010quantum}. Necesitamos un espacio de Hilbert donde vivan
+estas matrices.
+
+Sea $d=2^n$ y $\Herm(d)$ el conjunto de las matrices hermíticas $d\times d$. Con
+la suma y el producto por números \emph{reales} es un espacio vectorial real (no
+complejo: $(iA)^\dagger=-iA$).
+
+\begin{lema}\label{lema:HS}
+$\pin{A}{B}_{\mathrm{HS}}=\Tr(AB)$ es un producto interno real en $\Herm(d)$, que es
+así un espacio de Hilbert real de dimensión $d^2=4^n$.
+\end{lema}
+\begin{proof}
+$\conj{\Tr(AB)}=\Tr\bigl((AB)^\dagger\bigr)=\Tr(BA)=\Tr(AB)$ por la propiedad
+cíclica de la traza \cite[pág.~75]{nielsen2010quantum}: es real y simétrico. Es
+bilineal porque la traza es lineal, y $\Tr(A^2)=\Tr(A^\dagger A)=\sum_{j,k}|A_{jk}|^2\ge0$,
+con igualdad solo si $A=0$. (Es la restricción del producto de Hilbert--Schmidt
+$\Tr(A^\dagger B)$ \cite[Ejercicio~2.39, pág.~76]{nielsen2010quantum}.) Es completo
+por tener dimensión finita. Dimensión: una matriz hermítica queda determinada por
+sus $d$ entradas diagonales (reales) y por la parte real e imaginaria de las
+$d(d-1)/2$ entradas sobre la diagonal: $d+d(d-1)=d^2$ parámetros reales.
+\end{proof}
+
+\begin{lema}\label{lema:traza}
+Si $\ket{\psi},\ket{\chi}$ son unitarios,
+$\Tr\bigl(\proj{\psi}\,\proj{\chi}\bigr)=|\braket{\psi}{\chi}|^2$.
+\end{lema}
+\begin{proof}
+Por \cite[ec.~(2.61), pág.~76]{nielsen2010quantum}, $\Tr(A\proj{\chi})=\bra{\chi}A\ket{\chi}$.
+Con $A=\proj{\psi}$ queda $\braket{\chi}{\psi}\braket{\psi}{\chi}=|\braket{\psi}{\chi}|^2$.
+\end{proof}
+
+\begin{definicion}[Kernel cuántico {\cite[pág.~209]{havlicek2019nature}}]\label{def:kernelQ}
+El \emph{kernel cuántico} (o de fidelidad) del mapa $x\mapsto\ket{\phi(x)}$ es
+\[
+\kappa_Q(x,x')=|\braket{\phi(x)}{\phi(x')}|^2=\Tr\bigl(\rho(x)\rho(x')\bigr).
+\]
+\end{definicion}
+
+
+\subsection{El kernel cuántico es un kernel}\label{sec:kernelQes}
+
+
+Havlíček et al.\ usan que el dual de la SVM es cóncavo cuando la matriz de kernel
+es semidefinida positiva \cite[pág.~211]{havlicek2019nature} e interpretan $\Tr$
+como producto interno de matrices densidad \cite[\S IV, págs.~8--9]{havlicek2019sup},
+pero no enuncian como resultado que $\kappa_Q$ sea semidefinido. Lo demostramos:
+
+\begin{teorema}\label{teo:kernelQ}
+Para cualquier mapa de características cuántico:
+\begin{enumerate}[label=(\alph*)]
+\item $\kappa_Q$ es un kernel real: toda matriz $K_{ij}=\kappa_Q(x_i,x_j)$ es real,
+simétrica y semidefinida positiva;
+\item $\kappa_Q(x,x)=1$ y $0\le\kappa_Q(x,x')\le1$;
+\item $\kappa_Q$ no cambia al multiplicar cada $\ket{\phi(x)}$ por una fase
+$e^{i\theta(x)}$;
+\item $\rg K\le 4^n$; en particular, si $M>4^n$, $K$ es singular.
+\end{enumerate}
+\end{teorema}
+\begin{proof}
+(a) $\rho\colon\X\to\Herm(2^n)$ es un mapa de características en el espacio de
+Hilbert real del Lema~\ref{lema:HS}, y $\kappa_Q(x,x')=\pin{\rho(x)}{\rho(x')}_{\mathrm{HS}}$
+por el Lema~\ref{lema:traza}. Basta aplicar el Teorema~\ref{teo:SK1} (versión real).
+(b) $\kappa_Q(x,x)=\|\phi(x)\|^4=1$, y $|\braket{\phi(x)}{\phi(x')}|\le1$ por
+Cauchy--Schwarz. (c) Las fases salen fuera del módulo. (d) Es el
+Lema~\ref{lema:rango}(c) con $D=\dim\Herm(2^n)=4^n$.
+\end{proof}
+
+\paragraph{El RKHS del kernel cuántico.} Aplicando el Teorema~\ref{teo:SK2} al mapa
+$x\mapsto\rho(x)$, el RKHS de $\kappa_Q$ está formado por las funciones
+\[
+f_W(x)=\Tr\bigl(W\rho(x)\bigr)=\bra{\phi(x)}W\ket{\phi(x)},\qquad W\in\Herm(2^n),
+\]
+es decir, por \emph{valores esperados de observables}. Un \emph{observable} es una
+magnitud que se puede medir en el sistema, y matemáticamente es una matriz
+hermítica $W$; al medirlo en el estado $\ket{\phi(x)}$ se obtiene uno de sus
+autovalores, al azar, y la media de los resultados es $\bra{\phi(x)}W\ket{\phi(x)}$
+\cite[\S2.2.5]{nielsen2010quantum}. Así, cada función del RKHS asigna a cada dato
+$x$ el valor medio de una misma medida hecha sobre su estado. (Esta descripción del
+RKHS no está enunciada así en los artículos: sale de aplicar el
+Teorema~\ref{teo:SK2} al mapa $\rho$.) La SVM con kernel cuántico
+clasifica con $\sign\bigl(\Tr(W\rho(x))+b\bigr)$, donde $W=\sum_i\alpha_iy_i\rho(x_i)$:
+es la forma lineal que Havlíček et al.\ identifican en su clasificador
+\cite[pág.~211]{havlicek2019nature}. En el enfoque implícito $W$ no se construye
+nunca; solo se usan los números $\Tr(\rho(x_i)\rho(x))=\kappa_Q(x_i,x)$.
+
+\textbf{Ejemplo.} La Sección~\ref{sec:ej-unqubit} (ejemplo con un qubit, parte~1)
+calcula una matriz $K$ concreta: es semidefinida positiva, como dice el teorema,
+pero singular, porque todos los $\rho(x)$ de ese ejemplo están en un subespacio de
+dimensión~$3$.
+
+
+\subsection{Estados producto: un kernel que se calcula clásicamente}
+
+\begin{proposicion}[{\cite[\S IV, págs.~8--9]{havlicek2019sup}}]\label{prop:producto}
+Si $\ket{\phi(x)}=\ket{\phi_{n-1}(x)}\otimes\cdots\otimes\ket{\phi_0(x)}$ con
+$\ket{\phi_j(x)}\in\C^2$, entonces
+\[
+\kappa_Q(x,x')=\prod_{j=0}^{n-1}|\braket{\phi_j(x)}{\phi_j(x')}|^2 .
+\]
+\end{proposicion}
+\begin{proof}
+En el producto tensorial,
+$\pin{v\otimes w}{v'\otimes w'}=\pin{v}{v'}\pin{w}{w'}$
+\cite[ec.~(2.49), pág.~73]{nielsen2010quantum}. Por inducción sobre $n$ el producto
+interno es el producto de los factores; se toma el módulo al cuadrado.
+\end{proof}
+
+Cada factor es un producto interno en $\C^2$, así que el kernel cuesta $O(n)$
+operaciones clásicas aunque el espacio tenga dimensión $2^n$
+\cite[pág.~209]{havlicek2019nature}. \textbf{Para que usar un ordenador cuántico
+tenga sentido, el mapa tiene que crear entrelazamiento.}
+
+
+\subsection{El mapa ZZ de Havlíček et al.}\label{sec:mapaZZ}
+
+Aquí los subíndices de $x$ son sus componentes, $x=(x_1,\dots,x_n)$. El mapa es
+\cite[pág.~209]{havlicek2019nature}, \cite[\S IV.A, ec.~(31), pág.~9]{havlicek2019sup}
+\begin{equation}\label{eq:mapaZZ}
+\begin{gathered}
+\ket{\Phi(x)}=\mathcal{U}_\Phi(x)\ket{0^n},\qquad
+\mathcal{U}_\Phi(x)=U_\Phi(x)\,H^{\otimes n}\,U_\Phi(x)\,H^{\otimes n},\\
+U_\Phi(x)=\exp\Bigl(i\sum_{S}\varphi_S(x)\prod_{j\in S}Z_j\Bigr),
+\end{gathered}
+\end{equation}
+donde $S$ recorre los conjuntos de uno o dos qubits. En el experimento $n=2$,
+\[
+\varphi_{\{1\}}(x)=x_1,\qquad\varphi_{\{2\}}(x)=x_2,\qquad
+\varphi_{\{1,2\}}(x)=(\pi-x_1)(\pi-x_2),
+\]
+con los datos en $(0,2\pi]^2$ \cite[pág.~210]{havlicek2019nature}.
+
+\paragraph{Convenio de qubits (el de Qiskit).} El qubit $q_0$ es el factor de la
+derecha, la amplitud $k=\sum_jz_j2^j$ corresponde a $\ket{z_{n-1}\cdots z_1z_0}$, y
+la componente $x_{j+1}$ va en el qubit $q_j$.
+
+\paragraph{La capa diagonal.} Como $Z_j\ket{z}=(-1)^{z_j}\ket{z}$, la matriz
+$U_\Phi(x)$ es diagonal: $U_\Phi(x)\ket{k}=e^{i\theta_k(x)}\ket{k}$ con
+\begin{equation}\label{eq:fases}
+\theta_k(x)=x_1s_0+x_2s_1+(\pi-x_1)(\pi-x_2)\,s_0s_1,\qquad s_j=(-1)^{z_j}.
+\end{equation}
+Con $\varphi_{12}=(\pi-x_1)(\pi-x_2)$ y el subíndice como cadena $z_1z_0$:
+$\theta_{00}=x_1+x_2+\varphi_{12}$, $\theta_{01}=-x_1+x_2-\varphi_{12}$,
+$\theta_{10}=x_1-x_2-\varphi_{12}$, $\theta_{11}=-x_1-x_2+\varphi_{12}$.
+
+\paragraph{Con puertas.} Los términos de un qubit son rotaciones $e^{ix_jZ_j}$. El de
+dos qubits se hace con dos CNOT \cite[Fig.~1c]{havlicek2019nature}:
+
+\begin{lema}\label{lema:ZZ}
+Si $\mathrm{CX}$ es la CNOT con control $q_0$ y objetivo $q_1$,
+$\mathrm{CX}\ket{z_1z_0}=\ket{(z_1\oplus z_0)\,z_0}$, entonces
+$e^{i\varphi Z_1Z_0}=\mathrm{CX}\,\bigl(e^{i\varphi Z_1}\otimes I\bigr)\,\mathrm{CX}$.
+\end{lema}
+\begin{proof}
+Sobre $\ket{z_1z_0}$, el lado izquierdo multiplica por
+$e^{i\varphi(-1)^{z_1}(-1)^{z_0}}=e^{i\varphi(-1)^{z_1\oplus z_0}}$. En el derecho, la
+primera CNOT da $\ket{(z_1\oplus z_0)z_0}$, la rotación multiplica por
+$e^{i\varphi(-1)^{z_1\oplus z_0}}$ y la segunda CNOT devuelve $\ket{z_1z_0}$.
+\end{proof}
+
+Una capa $U_\Phi(x)H^{\otimes2}$ es entonces el circuito de la
+Figura~\ref{fig:circuitoZZ}, que se repite dos veces. Qiskit usa la puerta de fase
+$P(\lambda)=\mathrm{diag}(1,e^{i\lambda})$: \texttt{zz\_feature\_map} (antes
+\texttt{ZZFeatureMap}) aplica $P(2x_{j+1})$ sobre $q_j$ y
+$P\bigl(2(\pi-x_1)(\pi-x_2)\bigr)$ entre las dos CNOT.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{figuras/circuito_zz.pdf}
+\caption{Una capa del mapa ZZ de dos qubits como la implementa
+\texttt{zz\_feature\_map} de Qiskit. El mapa completo tiene dos capas iguales.}
+\label{fig:circuitoZZ}
+\end{figure}
+
+\begin{proposicion}\label{prop:qiskit}
+El circuito de Qiskit y el de \cite{havlicek2019nature} dan el mismo kernel.
+\end{proposicion}
+\begin{proof}
+$P(2\varphi)=e^{i\varphi}\,\mathrm{diag}(e^{-i\varphi},e^{i\varphi})=e^{i\varphi}e^{-i\varphi Z}$.
+Usando esto y el Lema~\ref{lema:ZZ} con $-\varphi$, cada capa de Qiskit es
+$e^{i\gamma}\,e^{-i\sum_S\varphi_S(x)Z_S}H^{\otimes2}$: la misma capa con el signo
+del exponente cambiado, más una fase global. Como $H$ es real, eso es
+$e^{i\gamma}\,\conj{U_\Phi(x)}H^{\otimes2}$, y el estado de Qiskit es
+$e^{i\gamma'}\conj{\ket{\Phi(x)}}$ (conjugado entrada a entrada). Entonces
+$|\braket{\Phi'(x)}{\Phi'(x')}|=|\conj{\braket{\Phi(x)}{\Phi(x')}}|=|\braket{\Phi(x)}{\Phi(x')}|$.
+\end{proof}
+
+El orden de los qubits tampoco cambia el kernel: intercambiarlos es conjugar por una
+permutación $P$ con $P\ket{0^n}=\ket{0^n}$.
+
+\textbf{Comprobación numérica (nuestra).} Para asegurarnos de que la
+Proposición~\ref{prop:qiskit} y el convenio de qubits son correctos, hemos tomado
+seis puntos al azar en $(0,2\pi]^2$ y hemos calculado su matriz de kernel
+$6\times6$ de dos formas independientes: con los estados que construye Qiskit a
+partir del circuito \texttt{zz\_feature\_map} y con la fórmula \eqref{eq:mapaZZ}
+programada directamente en NumPy. Las $36$ entradas coinciden: la mayor diferencia
+es menor que $10^{-15}$, que es el error de redondeo del ordenador. También se
+comprueba que el estado de Qiskit es el conjugado del nuestro salvo una fase, como
+dice la demostración (script \texttt{comprobaciones\_ejemplos.py}).
+
+\textbf{Ejemplo.} La Sección~\ref{sec:ej-zz} (ejemplo con el mapa ZZ, parte~1)
+sigue el estado paso a paso para dos datos concretos del experimento y calcula su
+kernel, $\kappa_Q=0{,}3461$.
+
+
+\paragraph{¿Por qué dos capas?} Con una sola capa,
+$\kappa_Q(x,z)=\bigl|\bra{0^n}H^{\otimes n}U_\Phi(x)^\dagger U_\Phi(z)H^{\otimes n}\ket{0^n}\bigr|^2$
+es el módulo al cuadrado de una media de $2^n$ fases, y se puede estimar
+clásicamente con error $\varepsilon$ promediando $O(\varepsilon^{-2})$ fases al azar
+\cite[\S IV.A, ec.~(37), pág.~11]{havlicek2019sup}. Con dos capas, los autores
+\emph{conjeturan} que estimarlo clásicamente es difícil
+\cite[pág.~209]{havlicek2019nature}, \cite[\S IV.A, págs.~9--10]{havlicek2019sup}.
+Su argumento es una analogía con el problema de \emph{Forrelation} de Aaronson y
+Ambainis: dadas dos funciones $f,g\colon\{0,1\}^n\to\{\pm1\}$, decidir si $g$ se
+parece mucho a la transformada de Walsh--Hadamard de $f$ (la que hace
+$H^{\otimes n}$). Un ordenador cuántico lo resuelve consultando las funciones una
+sola vez, mientras que un algoritmo clásico necesita un número de consultas que
+crece exponencialmente con $n$. Con dos capas, entre las dos fases diagonales
+$U_\Phi(x)$ aparece precisamente un $H^{\otimes n}$, y el kernel tiene una
+estructura del mismo tipo (fases, transformada de Hadamard, fases). Esto es una
+indicación, no una demostración: \textbf{que el kernel ZZ de dos capas sea difícil
+de calcular clásicamente es una conjetura, no un teorema.}
+
+
+% =====================================================================
+\section{Estimación del kernel con un número finito de medidas}\label{sec:k-estimacion}
+% =====================================================================
+
+\subsection{El circuito de estimación}
+
+\begin{proposicion}[{\cite[pág.~212]{havlicek2019nature}, \cite[\S VII, Fig.~5b, pág.~16]{havlicek2019sup}}]\label{prop:circuito}
+Si se aplica $\mathcal{U}_\Phi(z)^\dagger\mathcal{U}_\Phi(x)$ a $\ket{0^n}$ y se
+miden todos los qubits, la probabilidad de obtener $0^n$ es $\kappa_Q(x,z)$.
+\end{proposicion}
+\begin{proof}
+Por el postulado de la medida \cite[Postulado~3, ec.~(2.92), págs.~84--85]{nielsen2010quantum},
+la probabilidad de $0^n$ en el estado $\ket{\psi}$ es $|\braket{0^n}{\psi}|^2$. Con
+$\ket{\psi}=\mathcal{U}_\Phi(z)^\dagger\mathcal{U}_\Phi(x)\ket{0^n}$,
+\[
+\braket{0^n}{\psi}=\bigl(\mathcal{U}_\Phi(z)\ket{0^n}\bigr)^\dagger\,\mathcal{U}_\Phi(x)\ket{0^n}
+=\braket{\Phi(z)}{\Phi(x)}. \qedhere
+\]
+\end{proof}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{figuras/circuito_kernel.pdf}
+\caption{Circuito de estimación del kernel \cite[Fig.~2c]{havlicek2019nature}. La
+frecuencia del resultado $00$ en $R$ repeticiones estima $\kappa_Q(x,z)$.}
+\label{fig:circuitoK}
+\end{figure}
+
+El circuito (Figura~\ref{fig:circuitoK}) es la composición de dos mapas y no
+necesita qubits auxiliares, a diferencia del \emph{swap test}, que los autores
+descartan por ser demasiado profundo en un chip con conectividad local
+\cite[\S VII, págs.~15--16]{havlicek2019sup}.
+
+\textbf{Cuántos circuitos hay que ejecutar:} $m(m-1)/2$ para la matriz de
+entrenamiento (es simétrica y su diagonal vale $1$), y para clasificar un dato
+nuevo $s$, uno por cada vector soporte $x_i$.
+
+
+\subsection{¿Cuántos disparos hacen falta?}\label{sec:disparos}
+
+Cada ejecución del circuito (\emph{disparo}, \emph{shot}) da $0^n$ con probabilidad
+$p=\kappa_Q(x,z)$. Si los $R$ disparos son independientes, el número $r$ de veces que
+sale $0^n$ es binomial $\mathrm{B}(R,p)$, y el estimador de
+\cite[Algoritmo~3, pág.~4]{havlicek2019sup} es la frecuencia $\widehat{\kappa}=r/R$.
+
+\begin{proposicion}\label{prop:estimador}
+$\E[\widehat\kappa]=p$, $\Var(\widehat\kappa)=p(1-p)/R\le1/(4R)$ y
+\[
+\Prob\bigl(|\widehat\kappa-p|\ge\varepsilon\bigr)\le\frac{1}{4R\varepsilon^2}.
+\]
+Así, para tener $|\widehat\kappa-p|<\varepsilon$ con probabilidad al menos $1-\eta$
+basta $R\ge1/(4\eta\varepsilon^2)$: el error decrece como $R^{-1/2}$.
+\end{proposicion}
+\begin{proof}
+$r$ es suma de $R$ Bernoulli independientes de media $p$ y varianza $p(1-p)$, luego
+$\E[r]=Rp$ y $\Var(r)=Rp(1-p)$; se divide por $R$ y $R^2$. Además
+$p(1-p)=\tfrac14-(p-\tfrac12)^2\le\tfrac14$. La cota es la desigualdad de Chebyshev.
+\end{proof}
+
+\textbf{Con números.} Con $\varepsilon=0{,}01$ y $\eta=0{,}05$ salen
+$R\ge1/(4\cdot0{,}05\cdot10^{-4})=50\,000$ disparos: justo los que usaron Havlíček
+et al.\ por entrada \cite[pág.~212]{havlicek2019nature}. Coincide con el error
+$O(R^{-1/2})$ que dan los autores \cite[págs.~3 y~16]{havlicek2019sup}. La
+Sección~\ref{sec:ej-zz} (parte~2) calcula la desviación típica para el elemento
+concreto del ejemplo ZZ.
+
+\paragraph{Error de toda la matriz.} La Proposición~\ref{prop:estimador} controla
+\emph{una} entrada. Pero la SVM no usa una entrada suelta, sino la matriz entera,
+que tiene $m(m-1)/2$ entradas estimadas, cada una con su propio error. Queremos un
+solo número que diga cuánto se aleja la matriz estimada de la exacta en conjunto.
+
+Sea $K$ la matriz exacta de los datos $x_1,\dots,x_m$ y $\Kh$ la estimada
+($\Kh_{ii}=1$; cada par $i<j$ estimado con $R$ disparos, independientemente). El
+error $E=\Kh-K$ es simétrico, con diagonal nula y entradas de media cero. Usamos dos
+normas:
+\begin{itemize}
+\item la \emph{norma espectral} $\|E\|_2=\max_{\|v\|=1}\|Ev\|$, lo máximo que $E$
+puede alargar un vector unitario. Para $E$ simétrica es el mayor
+$|\lambda_k(E)|$, y es la que importa para saber cuánto se mueven los autovalores
+(Sección~\ref{sec:nosdp});
+\item la \emph{norma de Frobenius} $\|E\|_F=\bigl(\sum_{i,j}E_{ij}^2\bigr)^{1/2}$,
+que trata la matriz como un vector de $m^2$ números. Es menos útil, pero su media
+es fácil de calcular, porque solo depende de las varianzas de las entradas.
+\end{itemize}
+La idea de la proposición siguiente es acotar la primera por la segunda.
+
+\begin{proposicion}\label{prop:errormatriz}
+$\|E\|_2\le\|E\|_F$ y $\E\|E\|_2\le\dfrac{m}{2\sqrt R}$. Para que $\|E\|_2<\delta$
+con probabilidad al menos $1-\eta$ basta $R\ge m^2/(4\eta\delta^2)$ disparos por
+entrada: en total, $O(m^4/\delta^2)$ disparos.
+\end{proposicion}
+\begin{proof}
+Por Cauchy--Schwarz en cada fila,
+$\|Ev\|^2=\sum_i\bigl(\sum_jE_{ij}v_j\bigr)^2\le\|E\|_F^2\|v\|^2$. Además
+$\E\|E\|_F^2=\sum_{i\neq j}\Var(\Kh_{ij})\le m^2/(4R)$, y
+$\E Y\le\sqrt{\E Y^2}$. Por Markov,
+$\Prob(\|E\|_2\ge\delta)\le\Prob(\|E\|_F^2\ge\delta^2)\le m^2/(4R\delta^2)$. El
+total sale de multiplicar por las $m(m-1)/2$ entradas.
+\end{proof}
+
+\textbf{Origen.} El enunciado y la demostración son nuestros, con herramientas
+básicas (Cauchy--Schwarz, Markov). La idea (sumar las varianzas de todas las
+entradas) y el orden de magnitud son los de los autores
+\cite[\S VII, págs.~16--17]{havlicek2019sup}, que la presentan como una cota
+sencilla pero poco ajustada y avisan de que con desigualdades de concentración para
+matrices aleatorias se obtienen cotas mejores. Eso es lo que hacen Gentinetta et
+al.\ \cite{gentinetta2024complexity}, que prueban $\E\|E\|_2=O\bigl(\sqrt{m/R}\bigr)$,
+un factor $\sqrt m$ mejor; en el experimento se ve que nuestra cota es, en efecto,
+pesimista (Sección~\ref{sec:k-experimento}).
+
+
+\subsection{Por qué la matriz estimada deja de ser semidefinida}\label{sec:nosdp}
+
+El Teorema~\ref{teo:kernelQ} habla de $K$, no de $\Kh$. Havlíček et al.\
+encontraron en varias ocasiones matrices $\Kh$ no semidefinidas
+\cite[\S VII, pág.~17]{havlicek2019sup}. Veamos por qué.
+
+\begin{lema}\label{lema:espectral}
+Si $A\in\R^{m\times m}$ es simétrica, $A=Q\Lambda Q^T$ con $Q$ ortogonal real y
+$\Lambda$ diagonal real (teorema espectral, \cite[Teorema~2.1, pág.~72]{nielsen2010quantum}),
+y su menor autovalor es $\lmin(A)=\min_{\|v\|=1}v^TAv$.
+\end{lema}
+\begin{proof}
+Con $u=Q^Tv$, que es unitario si $v$ lo es,
+$v^TAv=\sum_k\lambda_ku_k^2\ge\lmin\sum_ku_k^2=\lmin$, con igualdad en un autovector
+de $\lmin$. (Que los autovectores puedan tomarse reales se debe a que, si
+$Av=\lambda v$ con $v=a+ib$, entonces $Aa=\lambda a$ y $Ab=\lambda b$.)
+\end{proof}
+
+La proposición siguiente separa los dos casos posibles: el apartado (a) dice cuándo
+el ruido \emph{no puede} crear autovalores negativos, y el (b), cuándo es casi
+seguro que los crea.
+
+\begin{proposicion}\label{prop:nosdp}
+Sea $K$ semidefinida positiva y $\Kh=K+E$ con $E$ simétrica.
+\begin{enumerate}[label=(\alph*)]
+\item $\lmin(\Kh)\ge\lmin(K)-\|E\|_2$. Si $\|E\|_2<\lmin(K)$, $\Kh$ es definida
+positiva.
+\item Si $c$ es unitario y $Kc=0$, entonces $\lmin(\Kh)\le c^TEc$. Si $c_1,\dots,c_r$
+es una base ortonormal de $\ker K$, $\lmin(\Kh)\le\min_k c_k^TEc_k$.
+\end{enumerate}
+\end{proposicion}
+\begin{proof}
+(a) Para $v$ unitario, $|v^TEv|\le\|E\|_2$, así que
+$v^T\Kh v\ge\lmin(K)-\|E\|_2$; se toma el mínimo (Lema~\ref{lema:espectral}).
+(b) $\lmin(\Kh)\le c^T\Kh c=c^TKc+c^TEc=c^TEc$.
+\end{proof}
+
+\textbf{Origen.} La proposición es nuestra: la hemos formulado para explicar lo que
+observaron Havlíček et al. Las dos partes son álgebra lineal estándar: (a) es un caso
+particular de la desigualdad de Weyl para autovalores de matrices simétricas, y (b)
+es evaluar el Lema~\ref{lema:espectral} en un vector del núcleo. La intuición de (b):
+en la dirección $c$, la matriz exacta vale cero ($c^TKc=0$), así que en esa
+dirección solo queda el ruido, y el ruido puede ser negativo.
+
+
+\textbf{Qué dice esto.} Cada número $c_k^TEc_k$ es una combinación de errores de
+media cero, así que puede salir positivo o negativo. Basta que
+\emph{uno} sea negativo para que $\Kh$ no sea semidefinida, y hay
+$r=\dim\ker K$ de ellos.
+
+\begin{itemize}
+\item Si $m>4^n$, el Teorema~\ref{teo:kernelQ}(d) da $r\ge m-4^n$. En el experimento
+de Havlíček et al.\ ($m=40$, $n=2$) es $r\ge24$: \textbf{casi seguro que $\Kh$ no es
+semidefinida, y aumentar $R$ no lo arregla}, porque un error de tamaño $R^{-1/2}$,
+por pequeño que sea, da autovalores negativos de ese mismo tamaño. No es un fallo
+del experimento: es estructural.
+\item Si $m\le4^n$ y $K$ es definida positiva, por (a) $\Kh$ es definida positiva en
+cuanto $\|E\|_2<\lmin(K)$, lo que con $R$ grande pasa con alta probabilidad
+(Proposición~\ref{prop:errormatriz}).
+\end{itemize}
+
+\textbf{Ejemplo.} La Sección~\ref{sec:ej-unqubit} (parte~2) lo ve con números: en
+el ejemplo con un qubit, $K$ es singular y basta una simulación con $R=100$
+disparos para que $\Kh$ tenga un autovalor negativo.
+
+
+\subsection{Cómo corregirla: proyección sobre las matrices semidefinidas}\label{sec:proyeccion}
+
+Si $\Kh$ no es semidefinida, el dual de la SVM deja de ser cóncavo
+\cite[\S VII, pág.~17]{havlicek2019sup}. La solución natural es sustituir $\Kh$ por
+la matriz semidefinida positiva \emph{más cercana}. Falta decidir con qué norma se
+mide la cercanía.
+
+\textbf{De dónde sale la corrección.} Havlíček et al.\ plantean el problema y
+proponen buscar la matriz semidefinida más cercana en norma traza (la suma de los
+valores absolutos de los autovalores) adaptando el método de Smolin, Gambetta y
+Smith \cite{smolin2012efficient}, aunque en su experimento no les hizo falta
+\cite[pág.~212]{havlicek2019nature}, \cite[\S VII, pág.~17]{havlicek2019sup}. Ese
+método se diseñó para matrices densidad (semidefinidas y con traza $1$), no para
+matrices de kernel.
+
+Nosotros usamos la norma de Frobenius, porque entonces la respuesta tiene una
+fórmula cerrada muy sencilla: \textbf{poner a cero los autovalores negativos}. Es un
+resultado clásico de álgebra lineal numérica: Higham \cite{higham1988nearest}
+calcula la matriz semidefinida más cercana en norma de Frobenius a cualquier matriz
+cuadrada, y para una matriz simétrica su fórmula se reduce a esta. Damos una
+demostración directa (nuestra) para el caso simétrico, que es el que necesitamos.
+
+\begin{teorema}\label{teo:proyeccion}
+Sea $A=Q\Lambda Q^T$ simétrica y $\Lambda_+=\mathrm{diag}\bigl(\max(\lambda_k,0)\bigr)$.
+Entonces $A_+=Q\Lambda_+Q^T$ es la única matriz semidefinida positiva más próxima a
+$A$ en norma de Frobenius, y $\|A-A_+\|_F^2=\sum_{\lambda_k<0}\lambda_k^2$.
+\end{teorema}
+\begin{proof}
+La norma de Frobenius no cambia al conjugar por una matriz ortogonal:
+$\|Q^TMQ\|_F^2=\Tr(Q^TM^TMQ)=\Tr(M^TM)$. Sea $X$ semidefinida positiva e
+$Y=Q^TXQ$, también semidefinida, de modo que $Y_{kk}=e_k^TYe_k\ge0$. Entonces
+\[
+\|A-X\|_F^2=\|\Lambda-Y\|_F^2=\sum_k(\lambda_k-Y_{kk})^2+\sum_{k\neq l}Y_{kl}^2
+\ge\sum_{\lambda_k<0}(\lambda_k-Y_{kk})^2\ge\sum_{\lambda_k<0}\lambda_k^2 ,
+\]
+porque si $\lambda_k<0\le Y_{kk}$, entonces $|\lambda_k-Y_{kk}|\ge|\lambda_k|$. La
+igualdad se da exactamente cuando $Y_{kl}=0$ para $k\neq l$, $Y_{kk}=\lambda_k$ si
+$\lambda_k\ge0$ e $Y_{kk}=0$ si $\lambda_k<0$, es decir, cuando $Y=\Lambda_+$.
+\end{proof}
+
+Llamamos $\Kt=\Kh_+$ a la matriz corregida. ¿Puede la corrección empeorar las
+cosas, alejando la matriz de la exacta $K$? No:
+
+\begin{proposicion}\label{prop:noaleja}
+Si $K$ es semidefinida positiva, $\|\Kt-K\|_F\le\|\Kh-K\|_F$.
+\end{proposicion}
+\begin{proof}
+Usamos el producto $\pin{A}{B}=\Tr(AB)$ en las matrices simétricas reales, cuya
+norma es la de Frobenius. Sea $D=\Kh-\Kt$. Para $t\in(0,1]$, la matriz
+$\Kt+t(K-\Kt)=(1-t)\Kt+tK$ es semidefinida positiva (suma de dos que lo son), y
+$\Kt$ es la semidefinida más cercana a $\Kh$ (Teorema~\ref{teo:proyeccion}), así que
+\[
+\|D\|_F^2\le\bigl\|\Kh-\Kt-t(K-\Kt)\bigr\|_F^2
+=\|D\|_F^2-2t\pin{D}{K-\Kt}+t^2\|K-\Kt\|_F^2 .
+\]
+Dividiendo por $t$ y haciendo $t\to0$ queda $\pin{D}{K-\Kt}\le0$. Como
+$\Kh-K=D-(K-\Kt)$,
+\[
+\|\Kh-K\|_F^2=\|D\|_F^2-2\pin{D}{K-\Kt}+\|K-\Kt\|_F^2\ge\|K-\Kt\|_F^2 .\qedhere
+\]
+\end{proof}
+
+\textbf{Origen.} Es la propiedad general de la proyección sobre un conjunto convexo
+cerrado (no aumenta distancias a los puntos del conjunto), con la demostración
+habitual, aplicada al conjunto de las matrices semidefinidas positivas. En palabras:
+\textbf{corregir nunca aleja la matriz de la exacta}; como mucho la acerca.
+
+Detalles prácticos: la diagonal de $\Kt$ deja de valer exactamente $1$, y la
+corrección solo se aplica a la matriz de entrenamiento (los $\kappa_Q(x_i,s)$ de
+clasificación no forman una matriz de Gram).
+
+\textbf{Ejemplo.} La Sección~\ref{sec:ej-unqubit} (parte~3) corrige la matriz de
+la parte~2 y comprueba la Proposición~\ref{prop:noaleja}.
+
+
+% =====================================================================
+\section{El clasificador: SVM dual con el kernel cuántico}\label{sec:k-svm}
+% =====================================================================
+
+\subsection{El problema dual}
+
+Sean $(x_i,y_i)$, $i=1,\dots,m$, los datos, con $y_i\in\{\pm1\}$, y
+$\phi\colon\X\to\F$ un mapa en un espacio de Hilbert real; en nuestro caso
+$\phi=\rho$ y $\F=\Herm(2^n)$. La SVM de margen flexible en $\F$ es
+\begin{equation}\label{eq:primalF}
+\min_{w,\,b,\,\xi}\ \tfrac12\|w\|^2+C\sum_{i=1}^{m}\xi_i
+\quad\text{s.a.}\quad y_i\bigl(\pin{w}{\phi(x_i)}+b\bigr)\ge1-\xi_i,\quad\xi_i\ge0 .
+\end{equation}
+Como en el teorema del representante, en el óptimo $w$ está en
+$\spn\{\phi(x_1),\dots,\phi(x_m)\}$, así que es un problema cuadrático convexo en
+dimensión finita y valen la dualidad fuerte y las condiciones KKT del capítulo de
+las SVM.
+
+\paragraph{Cálculo del dual.} El lagrangiano, con $\alpha_i,\mu_i\ge0$, es
+\[
+\mathcal{L}=\tfrac12\|w\|^2+C\sum_i\xi_i-\sum_i\alpha_i\bigl[y_i(\pin{w}{\phi(x_i)}+b)-1+\xi_i\bigr]-\sum_i\mu_i\xi_i .
+\]
+\begin{itemize}
+\item En $w$: con $v=\sum_i\alpha_iy_i\phi(x_i)$, la parte que depende de $w$ es
+$\tfrac12\|w\|^2-\pin{w}{v}=\tfrac12\|w-v\|^2-\tfrac12\|v\|^2$, mínima en $w=v$ (sin
+derivar en $\F$).
+\item En $b$: el término $-b\sum_i\alpha_iy_i$ es lineal, y para que el ínfimo no sea
+$-\infty$ hace falta $\sum_i\alpha_iy_i=0$.
+\item En $\xi_i$: igual, el coeficiente $C-\alpha_i-\mu_i$ debe anularse, y con
+$\mu_i\ge0$ eso es $\alpha_i\le C$.
+\end{itemize}
+Como $\|v\|^2=\sum_{i,j}\alpha_i\alpha_jy_iy_j\kappa(x_i,x_j)$, el dual es
+\cite[\S III.A, ecs.~(10)--(12), pág.~6]{havlicek2019sup}
+\begin{equation}\label{eq:dual}
+\max_{\alpha\in\R^m}\ \sum_{i}\alpha_i-\frac12\sum_{i,j}\alpha_i\alpha_jy_iy_jK_{ij}
+\quad\text{s.a.}\quad\sum_{i}\alpha_iy_i=0,\quad0\le\alpha_i\le C.
+\end{equation}
+
+\paragraph{Clasificar.} Con $w=\sum_i\alpha_iy_i\phi(x_i)$ \cite[ec.~(13)]{havlicek2019sup},
+la función de decisión es
+\begin{equation}\label{eq:decision}
+\widetilde m(s)=\sign\Bigl(\sum_{i\in N_S}\alpha_iy_i\,\kappa(x_i,s)+b\Bigr)
+\end{equation}
+\cite[ec.~(19), pág.~6]{havlicek2019sup}, con $N_S=\{i:\alpha_i>0\}$ los vectores
+soporte.
+
+\textbf{El sesgo $b$.} Sale de las condiciones KKT: si $0<\alpha_s<C$, el dato $x_s$
+está exactamente sobre el margen, $y_s\bigl(\sum_i\alpha_iy_iK_{is}+b\bigr)=1$, y
+despejando, $b=y_s-\sum_i\alpha_iy_iK_{is}$. En teoría, todos los $s$ con
+$0<\alpha_s<C$ dan el mismo $b$; en la práctica, como los $\alpha_i$ se calculan
+numéricamente con un pequeño error, cada $s$ da un valor ligeramente distinto, y se
+toma la media de todos ellos, que es más estable que elegir uno.
+
+\textbf{Margen estricto.} Havlíček et al.\ usan la SVM de margen estricto
+\cite[ec.~(1), pág.~3]{havlicek2019sup}, que no permite violar el margen: todas las
+$\xi_i$ son cero. Es el caso límite $C=+\infty$ de \eqref{eq:primalF}, porque
+cualquier $\xi_i>0$ tendría coste infinito. En el dual desaparece la cota superior:
+solo queda $\alpha_i\ge0$.
+
+\paragraph{Por qué importa que $K$ sea semidefinida.} El objetivo de \eqref{eq:dual}
+es cóncavo si y solo si $K$ es semidefinida positiva (capítulo de las SVM). Con la
+matriz exacta lo garantiza el Teorema~\ref{teo:kernelQ}; con la estimada no, y por
+eso usamos $\Kt$.
+
+
+\subsection{El algoritmo completo}
+
+Es el de \cite[Algoritmos~3 y~4, pág.~4]{havlicek2019sup} con dos cambios: la
+corrección $\Kt$ y el margen flexible.
+
+
+\begin{algorithm}[H]
+\caption{Estimación cuántica del kernel y SVM dual}\label{alg:qke}
+\begin{algorithmic}[1]
+\Require datos $(x_i,y_i)_{i=1}^m$, mapa $\mathcal{U}_\Phi$, disparos $R$, parámetro $C$
+\Statex \textit{Entrenamiento}
+\For{$1\le i<j\le m$}
+  \State ejecutar $R$ veces $\mathcal{U}_\Phi(x_j)^\dagger\mathcal{U}_\Phi(x_i)$ sobre $\ket{0^n}$ y medir
+  \State $\Kh_{ij}=\Kh_{ji}\gets$ (número de resultados $0^n$)$/R$
+\EndFor
+\State $\Kh_{ii}\gets1$; \quad $\Kt\gets$ proyección de $\Kh$ (Teorema~\ref{teo:proyeccion})
+\State resolver el dual \eqref{eq:dual} con $K=\Kt$; obtener $\alpha$, $N_S$ y $b$
+\Statex \textit{Clasificación de un dato nuevo $s$}
+\For{$i\in N_S$}
+  \State estimar $\widehat\kappa(x_i,s)$ con $R$ disparos de $\mathcal{U}_\Phi(s)^\dagger\mathcal{U}_\Phi(x_i)$
+\EndFor
+\State \Return $\sign\bigl(\sum_{i\in N_S}\alpha_iy_i\widehat\kappa(x_i,s)+b\bigr)$
+\end{algorithmic}
+\end{algorithm}
+
+El ordenador cuántico interviene solo en las dos estimaciones (entrenamiento y
+prueba) \cite[pág.~211]{havlicek2019nature}; la optimización es toda clásica.
+
+
+% =====================================================================
+\section{Experimento: reproducción de Havlíček et al.}\label{sec:k-experimento}
+% =====================================================================
+
+Dos preguntas: (1) ¿nuestro kernel y nuestra SVM reproducen los resultados del
+artículo cuando se usa el kernel exacto? (2) ¿Cuánto del error se debe al número
+finito de disparos, que existe incluso en un ordenador cuántico perfecto, y cuánto
+al ruido del hardware?
+
+\subsection{Datos y protocolo}
+
+\paragraph{Cómo se generaron los datos.} Los autores no usan datos reales, sino
+datos etiquetados artificialmente con el propio mapa, para que el problema sea
+resoluble con él \cite[pág.~210]{havlicek2019nature}. Para cada conjunto eligen al
+azar una matriz unitaria $V$ de $4\times4$ (una distinta en cada conjunto) y
+etiquetan cada punto $x\in(0,2\pi]^2$ según el signo del valor esperado
+$\bra{\Phi(x)}V^\dagger Z_1Z_2V\ket{\Phi(x)}$, que es un número entre $-1$ y $1$:
+\[
+m(x)=+1\ \text{si el valor es}\ \ge\Delta,\qquad
+m(x)=-1\ \text{si es}\ \le-\Delta,\qquad\Delta=0{,}3,
+\]
+y los puntos con valor entre $-0{,}3$ y $0{,}3$ se descartan. Ese hueco es el
+\emph{margen} $\Delta$: asegura que ningún punto esté pegado a la frontera entre las
+dos clases. Como la regla es un valor esperado de un observable, es exactamente una
+función del RKHS del kernel (Sección~\ref{sec:kernelQes}), así que el problema es
+separable con este kernel. Cada $V$ distinta da una frontera distinta, y por eso
+hay tres conjuntos.
+
+\paragraph{Qué hay en los ficheros.} Los autores publicaron los datos de su
+experimento de estimación directa del kernel:
+\begin{itemize}
+\item Entrenamiento: $m=40$ puntos ($20$ por clase).
+\item Prueba: $440$ puntos (Set~I) o $400$ (Sets~II y III), con la etiqueta
+verdadera y la que les dio su SVM en el chip. En los Sets~I y II, además, el valor
+de la función de decisión antes de tomar el signo, es decir, el número
+$\sum_i\alpha_iy_i\widehat\kappa(x_i,s)+b$ de \eqref{eq:decision}: su signo es la
+clase asignada, y su tamaño indica lo lejos que está el punto de la frontera.
+\item Todas las coordenadas son múltiplos de $2\pi/100$.
+\item En el material suplementario del artículo, para cada conjunto, los vectores
+soporte que obtuvieron en el chip, sus $\alpha_i$ y $b$
+\cite[Tabla~II, pág.~19]{havlicek2019sup}.
+\end{itemize}
+
+\paragraph{Código.} Python. El kernel exacto se calcula con \eqref{eq:mapaZZ} en
+NumPy y se ha contrastado con Qiskit~2.2.3 \cite{javadi2024qiskit}. El dual se
+resuelve con nuestra implementación (SLSQP de SciPy, generalización de la SVM dual
+del capítulo de las SVM) y, para comprobar, con \texttt{SVC} de scikit-learn~1.9
+\cite{pedregosa2011scikit} con kernel precalculado. Como los autores, usamos la SVM
+de margen estricto. Un programa no admite $C=+\infty$, así que tomamos $C=10^6$: con
+el kernel exacto la mayor $\alpha_i$ vale menos de $5$, muy lejos de esa cota, de
+modo que la solución es la misma que con $C=+\infty$ (y todos los datos de
+entrenamiento quedan bien clasificados).
+
+
+\subsection{Con el kernel exacto}
+
+\begin{table}[H]
+\centering
+\caption{SVM con el kernel exacto frente a los resultados experimentales del
+artículo. $\cos(w,w_{\mathrm{id}})$: coseno entre el vector normal de los
+$\alpha_i$ de la Tabla~II del suplemento y el del kernel exacto.}
+\label{tab:ideal}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & Set I & Set II & Set III \\
+\midrule
+Rango de $K$ ($m=40$) & 16 & 16 & 16 \\
+Vectores soporte (exacto / artículo) & 14 / 13 & 12 / 12 & 12 / 11 \\
+Vectores soporte comunes & 8 & 11 & 6 \\
+Exactitud de prueba, kernel exacto & 100\,\% & 99{,}75\,\% & 98{,}75\,\% \\
+Exactitud de prueba, artículo & 100\,\% & 100\,\% & 94{,}75\,\% \\
+$\cos(w,w_{\mathrm{id}})$, nuestro cálculo & 0{,}984 & 0{,}973 & 0{,}947 \\
+$\cos(w,w_{\mathrm{id}})$, Fig.~6 de \cite{havlicek2019sup} & $\approx0{,}985$ & $\approx0{,}973$ & $\approx0{,}945$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+\item \textbf{Rango 16.} Las tres matrices tienen rango exactamente $16=4^2$, el
+máximo del Teorema~\ref{teo:kernelQ}(d), y $24$ autovalores nulos.
+\item \textbf{Nuestro código da lo mismo que scikit-learn.} Para comprobar que
+nuestra implementación del dual es correcta, hemos resuelto el mismo problema con
+ella y con \texttt{SVC} de scikit-learn, que es una librería estándar y muy usada.
+Salen los mismos vectores soporte, los $\alpha_i$ difieren menos de
+$2\cdot10^{-6}$ y los valores de la función de decisión en los puntos de prueba,
+menos de $4\cdot10^{-7}$. Son diferencias del tamaño de la tolerancia numérica de
+los dos programas: es la misma solución.
+\item \textbf{Nuestro planteamiento es el del artículo.} Recordemos que la SVM
+clasifica con un hiperplano $w=\sum_i\alpha_iy_i\rho(x_i)$ en el espacio de
+matrices densidad. Llamemos $w$ al hiperplano que obtuvieron los autores en el chip
+(con sus $\alpha_i$ de la Tabla~II) y $w_{\mathrm{id}}$ al ideal, el que sale con el
+kernel exacto. Para ver cuánto se parecen, los autores calculan el coseno del ángulo
+entre ellos,
+\[
+\cos(w,w_{\mathrm{id}})=\frac{\pin{w}{w_{\mathrm{id}}}}{\|w\|\,\|w_{\mathrm{id}}\|},
+\qquad
+\pin{w}{w_{\mathrm{id}}}=\sum_{i,j}\alpha_iy_i\,\alpha^{\mathrm{id}}_jy_j\,\kappa_Q(x_i,x_j),
+\]
+que vale $1$ si apuntan en la misma dirección, y lo dibujan en la Fig.~6 del
+suplemento \cite[\S IX, pág.~18]{havlicek2019sup} (el producto se calcula solo con
+el kernel, como siempre). Nosotros hemos hecho la misma cuenta con sus $\alpha_i$ y
+nuestros $\alpha^{\mathrm{id}}$, y salen $0{,}984$, $0{,}973$ y $0{,}947$, los
+valores de su figura. Si nuestro mapa, nuestro orden de qubits o nuestra SVM fueran
+distintos de los suyos, estos números no coincidirían: \textbf{la coincidencia
+confirma que estamos reproduciendo exactamente su experimento.}
+
+\item \textbf{Exactitud.} En el Set~III sube del $94{,}75$\,\% experimental al
+$98{,}75$\,\% ($5$ errores de $400$ frente a $21$). En los Sets~I y II ambos son
+prácticamente perfectos (el único error del Set~II tiene valor de decisión $0{,}17$,
+pegado a la frontera).
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{figuras/conjunto_III.pdf}
+\caption{Set~III: regiones de decisión con el kernel exacto (azul, $+1$; salmón,
+$-1$), datos de entrenamiento, vectores soporte (círculos) y los $5$ puntos de prueba
+mal clasificados (cruces).}
+\label{fig:set3}
+\end{figure}
+
+La frontera de la Figura~\ref{fig:set3} es muy irregular en $(x_1,x_2)$, y es lo
+esperable: es un hiperplano en el espacio de matrices densidad, de dimensión $16$,
+visto a través del mapa no lineal $x\mapsto\rho(x)$.
+
+
+\subsection{Con un número finito de disparos}
+
+\paragraph{Simulación.} Para aislar el error de muestreo del ruido del hardware,
+simulamos un ordenador cuántico perfecto: $\Kh_{ij}=r_{ij}/R$ con
+$r_{ij}\sim\mathrm{B}(R,K_{ij})$, que es justo la distribución del número de $0^n$ en
+$R$ disparos (Proposiciones~\ref{prop:circuito} y~\ref{prop:estimador}). Lo hemos
+comprobado ejecutando en el simulador de Qiskit los $780$ circuitos del Set~III con
+$R=1000$: salen $15$ autovalores negativos (el menor, $-0{,}046$) y $\|E\|_2=0{,}22$.
+En la Figura~\ref{fig:espectro}, los $16$ autovalores positivos apenas cambian y los
+$24$ nulos se reparten a ambos lados del cero.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/espectro.pdf}
+\caption{Autovalores de la matriz exacta del Set~III y de la estimada con el
+simulador de Qiskit ($R=1000$). A la derecha, detalle de los autovalores $13$ a
+$40$.}
+\label{fig:espectro}
+\end{figure}
+
+\paragraph{Protocolo.} Queremos ver cómo cambian los resultados con el número de
+disparos $R$. Para cada conjunto (I, II, III) y cada valor
+$R\in\{10,30,100,300,1000,3000,10^4,5\cdot10^4\}$ hacemos lo siguiente:
+\begin{enumerate}[label=\arabic*.]
+\item Simulamos la matriz de entrenamiento estimada $\Kh$ ($40\times40$) con $R$
+disparos por entrada, como se ha explicado arriba.
+\item Medimos su error $\|\Kh-K\|_2$ y miramos si es semidefinida.
+\item Entrenamos la SVM dos veces: con $\Kh$ tal cual y con la corregida $\Kt$.
+\item Clasificamos los $400$ o $440$ puntos de prueba, estimando también con $R$
+disparos los kernels $\kappa_Q(x_i,s)$ que hacen falta, y anotamos la exactitud.
+\end{enumerate}
+Como el resultado depende del azar de los disparos, repetimos los pasos 1--4
+$200$ veces y damos la media. Además, para ver el efecto del
+Teorema~\ref{teo:kernelQ}(d), repetimos los pasos 1--2 con solo $m=10$ datos de
+entrenamiento ($5$ por clase). Como $10\le4^2=16$, ahí el teorema ya no obliga a que
+$K$ sea singular, y de hecho es definida positiva ($\lmin(K)=0{,}081$ en el
+Set~III). Así comparamos los dos casos de la Sección~\ref{sec:nosdp}: $m>4^n$ y
+$m\le4^n$.
+
+La Figura~\ref{fig:disparos} resume los resultados en tres gráficas, con $R$ en el
+eje horizontal (en escala logarítmica): a la izquierda, el error medio de la matriz
+junto con nuestra cota teórica; en el centro, qué porcentaje de las $200$ matrices
+estimadas no es semidefinido; a la derecha, la exactitud en los puntos de prueba.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/disparos.pdf}
+\caption{Medias sobre $200$ repeticiones. Izquierda: $\|\Kh-K\|_2$ y la cota de la
+Proposición~\ref{prop:errormatriz}. Centro: \% de matrices $\Kh$ no semidefinidas,
+con $m=40$ y $m=10$. Derecha: exactitud entrenando con $\Kh$ (azul, continua) y con
+$\Kt$ (naranja, discontinua).}
+\label{fig:disparos}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Set~III, medias sobre $200$ repeticiones. Columnas: $R$, disparos por
+entrada; $\|\Kh-K\|_2$, error de la matriz; $\lmin(\Kh)$, su menor autovalor;
+No semidefinidas, \% de las $200$ matrices $\Kh$ que no son semidefinidas positivas,
+con $40$ y con $10$ datos; Exactitud, \% de puntos de prueba bien clasificados
+entrenando con $\Kh$ y con la corregida $\Kt$.}
+\label{tab:disparos}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}rcccccc@{}}
+\toprule
+ & & & \multicolumn{2}{c}{No semidefinidas} & \multicolumn{2}{c}{Exactitud}\\
+\cmidrule(lr){4-5}\cmidrule(l){6-7}
+$R$ & $\|\Kh-K\|_2$ & $\lmin(\Kh)$ & $m=40$ & $m=10$ & con $\Kh$ & con $\Kt$\\
+\midrule
+10     & 1{,}474 & $-1{,}211$ & 100\,\% & 96\,\% & 88{,}4\,\% & 93{,}7\,\% \\
+100    & 0{,}467 & $-0{,}357$ & 100\,\% & 19\,\% & 97{,}7\,\% & 98{,}5\,\% \\
+1000   & 0{,}146 & $-0{,}109$ & 100\,\% & 0\,\%  & 99{,}0\,\% & 98{,}9\,\% \\
+10\,000 & 0{,}047 & $-0{,}034$ & 100\,\% & 0\,\% & 98{,}9\,\% & 98{,}9\,\% \\
+50\,000 & 0{,}021 & $-0{,}015$ & 100\,\% & 0\,\% & 98{,}8\,\% & 98{,}8\,\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Lo que sale.}
+\begin{enumerate}[label=(\arabic*)]
+\item \textbf{El error baja como $R^{-1/2}$.} De $R=10$ a $R=50\,000$ el error pasa
+de $1{,}47$ a $0{,}021$, un factor $70$, que es justo lo que predice $R^{-1/2}$:
+$R$ se multiplica por $5000$ y $\sqrt{5000}\approx70{,}7$. La cota de la
+Proposición~\ref{prop:errormatriz} acierta en cómo baja el error (en la gráfica de
+la izquierda es una recta paralela a la de los datos), pero se queda corta en el
+tamaño: para $m=40$ vale $m/(2\sqrt R)=20/\sqrt R$, que con $R=1000$ da $0{,}63$,
+mientras que el error medido es $0{,}146$, unas cuatro veces menos. Es lo esperable,
+porque la demostración usa $\|E\|_2\le\|E\|_F$, que es muy holgada. La cota de
+Gentinetta et al.\ \cite{gentinetta2024complexity}, del orden de $\sqrt{m/R}$, es
+$\sqrt{40}/2\approx3{,}2$ veces menor que la nuestra y explica casi toda la
+diferencia.
+\item \textbf{Con $m=40$, $\Kh$ nunca es semidefinida}: de las $4800$ matrices
+simuladas ($3$ conjuntos $\times$ $8$ valores de $R$ $\times$ $200$ repeticiones),
+\emph{ninguna} lo es, tampoco con $50\,000$ disparos. Es el primer caso de la
+Sección~\ref{sec:nosdp}: $K$ tiene $24$ autovalores nulos, el ruido mueve cada uno
+un poco hacia arriba o hacia abajo, y basta que uno baje para que $\Kh$ deje de ser
+semidefinida. Más disparos hacen el error más pequeño, pero no cambian su signo: el
+menor autovalor de $\Kh$ es siempre negativo, con valor absoluto entre $0{,}7$ y
+$0{,}8$ veces el error $\|\Kh-K\|_2$ (por ejemplo, $-0{,}109$ frente a $0{,}146$ con
+$R=1000$). Con $m=10$, en cambio, estamos en el segundo caso: $K$ no tiene
+autovalores nulos, y en cuanto el error es menor que $\lmin(K)=0{,}081$ (a partir de
+$R=1000$ en el Set~III) $\Kh$ es siempre semidefinida, como dice la
+Proposición~\ref{prop:nosdp}(a). Esto explica que Havlíček et al.\ vieran matrices
+no semidefinidas incluso con $50\,000$ disparos: con $40$ datos y $2$ qubits es
+inevitable.
+
+\item \textbf{La corrección ayuda con pocos disparos.} Para $R\le300$, entrenar con
+$\Kt$ mejora siempre (Set~III: del $88{,}4$\,\% al $93{,}7$\,\% con $R=10$; Set~I:
+del $93{,}5$\,\% al $97{,}8$\,\% con $R=30$). Para $R\ge1000$ da igual: el
+solucionador de scikit-learn tolera autovalores negativos pequeños. Encaja con que
+a los autores no les hiciera falta \cite[pág.~17]{havlicek2019sup}.
+\item \textbf{Los disparos no explican el Set~III.} Con $R=50\,000$, como en el
+experimento, la exactitud media es del $98{,}8$\,\% (mínimo $98{,}75$\,\%), la misma
+que con el kernel exacto, y el coseno con el hiperplano ideal es $0{,}9998$, frente
+al $0{,}945$ experimental. La caída al $94{,}75$\,\% se debe al ruido del
+dispositivo; los autores apuntan a la peor fidelidad de lectura de los qubits en el
+Set~III \cite[\S IX, pág.~18]{havlicek2019sup}. Además, clasificando con el kernel
+exacto pero con los $\alpha_i$ y $b$ experimentales de la Tabla~II se obtiene un
+$96{,}5$\,\%: el ruido afecta tanto al entrenamiento como a la clasificación.
+\end{enumerate}
+
+
+% =====================================================================
+\section{Los ejemplos del capítulo, paso a paso}\label{sec:ejemplos}
+% =====================================================================
+
+Aquí están juntos los dos ejemplos numéricos que acompañan a la teoría. Cada uno se
+divide en partes y cada parte indica la sección cuya teoría ilustra. Todas las
+cuentas están comprobadas en el script \texttt{comprobaciones\_ejemplos.py}.
+
+\subsection{Ejemplo con un qubit}\label{sec:ej-unqubit}
+
+Es el caso más pequeño posible: $n=1$ qubit y $m=4$ datos. Usamos
+$U(x)=e^{ixZ}H$, que es el mapa de Havlíček et al.\ con un qubit y una sola capa
+\cite[Fig.~1a]{havlicek2019nature}.
+
+\parte{Parte 1. La matriz de kernel es semidefinida, pero singular
+(Sección~\ref{sec:kernelQes})}
+
+\textbf{El estado y el kernel.} $H\ket0=\tfrac1{\sqrt2}(\ket0+\ket1)$ y $e^{ixZ}$ es
+diagonal, $e^{ixZ}=\mathrm{diag}(e^{ix},e^{-ix})$, así que
+\[
+\ket{\phi(x)}=\tfrac{1}{\sqrt2}\bigl(e^{ix}\ket0+e^{-ix}\ket1\bigr),\qquad
+\braket{\phi(x)}{\phi(x')}=\tfrac12\bigl(e^{-ix}e^{ix'}+e^{ix}e^{-ix'}\bigr)=\cos(x'-x),
+\]
+y $\kappa_Q(x,x')=\cos^2(x-x')$. Para $x_1=0$, $x_2=\pi/4$, $x_3=\pi/2$,
+$x_4=3\pi/4$ (por ejemplo, $\kappa_Q(x_1,x_2)=\cos^2(\pi/4)=0{,}5$ y
+$\kappa_Q(x_1,x_3)=\cos^2(\pi/2)=0$),
+\[
+K=\begin{pmatrix}
+1 & 0{,}5 & 0 & 0{,}5\\
+0{,}5 & 1 & 0{,}5 & 0\\
+0 & 0{,}5 & 1 & 0{,}5\\
+0{,}5 & 0 & 0{,}5 & 1
+\end{pmatrix}.
+\]
+
+\textbf{Sus autovalores.} $K$ es una matriz \emph{circulante}: cada fila es la
+anterior desplazada un lugar a la derecha, y lo que sale por la derecha entra por la
+izquierda. Para estas matrices los autovectores se conocen de antemano: con
+$\omega=i$ (una raíz cuarta de la unidad), los vectores
+$v_k=(1,\omega^k,\omega^{2k},\omega^{3k})$, $k=0,1,2,3$, cumplen $Kv_k=\lambda_kv_k$
+con
+\[
+\lambda_k=1+0{,}5\,\omega^k+0\cdot\omega^{2k}+0{,}5\,\omega^{3k},
+\]
+que es la primera fila de $K$ usada como coeficientes de un polinomio evaluado en
+$\omega^k$. (Se comprueba multiplicando: la fila $j$ de $Kv_k$ es $\omega^{jk}$ por
+la primera.) Sale $\lambda_0=1+0{,}5+0{,}5=2$, $\lambda_1=1+0{,}5i-0{,}5i=1$,
+$\lambda_2=1-0{,}5-0{,}5=0$ y $\lambda_3=1-0{,}5i+0{,}5i=1$. Así, los autovalores son
+$2$, $1$, $1$ y $0$: $K$ es semidefinida positiva, como dice el
+Teorema~\ref{teo:kernelQ}, pero \emph{singular}.
+
+\textbf{Por qué es singular.} Calculando $\rho(x)=\proj{\phi(x)}$,
+\[
+\rho(x)=\frac12\begin{pmatrix}1 & e^{2ix}\\ e^{-2ix} & 1\end{pmatrix}
+=\tfrac12\bigl(I+\cos(2x)\,X-\sin(2x)\,Y\bigr),
+\]
+porque la entrada $(0,1)$ de $\cos(2x)X-\sin(2x)Y$ es $\cos2x+i\sin2x=e^{2ix}$. Toda
+matriz densidad de un qubit se escribe como $\tfrac12(I+r_xX+r_yY+r_zZ)$, y el vector
+$r=(r_x,r_y,r_z)\in\R^3$ es su \emph{vector de Bloch}, que está en la bola unidad
+\cite[Ejercicio~2.72, pág.~105]{nielsen2010quantum}. Aquí
+$r=(\cos2x,-\sin2x,0)$: la tercera coordenada es siempre $0$, así que todos los
+vectores de Bloch están en el ecuador de la esfera. Dicho con álgebra lineal: todos
+los $\rho(x)$ están en el subespacio $\spn\{I,X,Y\}$, de dimensión $3$, dentro de
+$\Herm(2)$, que tiene dimensión $4$. Cuatro matrices en un espacio de dimensión $3$
+son linealmente dependientes. En concreto,
+\[
+\rho(0)=\tfrac12(I+X),\quad\rho(\tfrac\pi2)=\tfrac12(I-X),\quad
+\rho(\tfrac\pi4)=\tfrac12(I-Y),\quad\rho(\tfrac{3\pi}4)=\tfrac12(I+Y),
+\]
+luego $\rho(0)+\rho(\pi/2)=I=\rho(\pi/4)+\rho(3\pi/4)$, es decir,
+$\rho(x_1)-\rho(x_2)+\rho(x_3)-\rho(x_4)=0$. Por el Lema~\ref{lema:rango}(b), el
+vector $c=(1,-1,1,-1)$ cumple $Kc=0$. (Primera fila: $1-0{,}5+0-0{,}5=0$.) Es el
+autovector $v_2$ de autovalor $0$.
+
+\parte{Parte 2. Con disparos, la matriz estimada no es semidefinida
+(Sección~\ref{sec:nosdp})}
+
+Aquí $m=4>3=\rg K$, y $\ker K$ está generado por el vector unitario
+$c=\tfrac12(1,-1,1,-1)$. Una simulación con $R=100$ disparos por entrada dio
+\[
+\Kh=\begin{pmatrix}
+1 & 0{,}51 & 0 & 0{,}59\\
+0{,}51 & 1 & 0{,}43 & 0\\
+0 & 0{,}43 & 1 & 0{,}53\\
+0{,}59 & 0 & 0{,}53 & 1
+\end{pmatrix},\qquad
+E=\Kh-K=\begin{pmatrix}
+0 & 0{,}01 & 0 & 0{,}09\\
+0{,}01 & 0 & -0{,}07 & 0\\
+0 & -0{,}07 & 0 & 0{,}03\\
+0{,}09 & 0 & 0{,}03 & 0
+\end{pmatrix}.
+\]
+(Las entradas con $\kappa_Q=0$ salen exactas, porque si la probabilidad de $0^n$ es
+$0$, ese resultado no aparece nunca.) Aplicamos la Proposición~\ref{prop:nosdp}(b).
+Como $c_ic_j=-\tfrac14$ en los pares $(1,2),(1,4),(2,3),(3,4)$ y cada par aparece dos
+veces en la suma (por la simetría),
+\[
+c^TEc=2\cdot\bigl(-\tfrac14\bigr)\bigl(0{,}01+0{,}09-0{,}07+0{,}03\bigr)=-0{,}03,
+\]
+así que $\lmin(\Kh)\le-0{,}03<0$: $\Kh$ no es semidefinida. De hecho, sus
+autovalores son $-0{,}0362$, $0{,}9840$, $1{,}0160$ y $2{,}0362$. Los tres
+positivos apenas se han movido respecto de $2$, $1$, $1$; el que era $0$ ha bajado.
+
+\parte{Parte 3. La corrección (Sección~\ref{sec:proyeccion})}
+
+Aplicamos el Teorema~\ref{teo:proyeccion}. El autovector de $\Kh$ de autovalor
+$-0{,}0362$ es
+\[
+q=(0{,}5321;\ -0{,}4551;\ 0{,}4657;\ -0{,}5412),
+\]
+parecido a $c$. Poner ese autovalor a cero es sumar $0{,}0362\,qq^T$:
+\[
+\Kt=\Kh+0{,}0362\,qq^T=\begin{pmatrix}
+1{,}0103 & 0{,}5012 & 0{,}0090 & 0{,}5796\\
+0{,}5012 & 1{,}0075 & 0{,}4223 & 0{,}0089\\
+0{,}0090 & 0{,}4223 & 1{,}0079 & 0{,}5209\\
+0{,}5796 & 0{,}0089 & 0{,}5209 & 1{,}0106
+\end{pmatrix},
+\]
+con autovalores $0$, $0{,}9840$, $1{,}0160$, $2{,}0362$: ya es semidefinida. Se ve
+también que la diagonal deja de valer exactamente $1$. Y, como asegura la
+Proposición~\ref{prop:noaleja}, la corrección acerca la matriz a la exacta:
+$\|\Kt-K\|_F=0{,}1621<\|\Kh-K\|_F=0{,}1673$.
+
+\subsection{Ejemplo con el mapa ZZ}\label{sec:ej-zz}
+
+Ahora $n=2$ qubits y el mapa ZZ de dos capas del experimento. Tomamos los dos
+primeros datos de entrenamiento del Set~III de \cite{havlicek2019nature}:
+$x=(5{,}7805;\ 3{,}9584)$ y $z=(6{,}0319;\ 0{,}4398)$ (redondeados a cuatro
+decimales; en los ficheros son múltiplos exactos de $2\pi/100$).
+
+\parte{Parte 1. Un elemento de la matriz de kernel (Sección~\ref{sec:mapaZZ})}
+
+Para $x$, $\varphi_{12}=(\pi-5{,}7805)(\pi-3{,}9584)=2{,}1555$ y, por
+\eqref{eq:fases},
+\[
+(\theta_{00},\theta_{01},\theta_{10},\theta_{11})=(11{,}8945;\ -3{,}9776;\ -0{,}3334;\ -7{,}5834).
+\]
+Por ejemplo, $\theta_{00}=x_1+x_2+\varphi_{12}=5{,}7805+3{,}9584+2{,}1555$. La
+Tabla~\ref{tab:ejZZ} sigue el estado paso a paso, aplicando las cuatro puertas de
+\eqref{eq:mapaZZ} de derecha a izquierda: $H^{\otimes2}$ pone las cuatro amplitudes
+a $0{,}5$; $U_\Phi(x)$ multiplica cada amplitud por su fase, por ejemplo
+$0{,}5\,e^{11{,}8945i}=0{,}3913-0{,}3112i$; vuelve $H^{\otimes2}$, que mezcla las
+cuatro amplitudes; y vuelve $U_\Phi(x)$. La última fila es el resultado de hacer lo
+mismo con $z$.
+
+\begin{table}[H]
+\centering
+\caption{Amplitudes tras cada paso del mapa ZZ, con $U_\Phi=U_\Phi(x)$.}
+\label{tab:ejZZ}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & $\ket{00}$ & $\ket{01}$ & $\ket{10}$ & $\ket{11}$\\
+\midrule
+$H^{\otimes2}\ket{00}$ & $0{,}5$ & $0{,}5$ & $0{,}5$ & $0{,}5$\\
+$U_\Phi H^{\otimes2}\ket{00}$ & $0{,}3913-0{,}3112i$ & $-0{,}3352+0{,}3710i$ & $0{,}4725-0{,}1636i$ & $0{,}1336-0{,}4818i$\\
+$H^{\otimes2}U_\Phi H^{\otimes2}\ket{00}$ & $0{,}3311-0{,}2928i$ & $0{,}5327-0{,}1820i$ & $-0{,}2750+0{,}3526i$ & $0{,}1938-0{,}5002i$\\
+$\ket{\Phi(x)}$ & $0{,}0769-0{,}4353i$ & $-0{,}2220+0{,}5173i$ & $-0{,}1445+0{,}4232i$ & $-0{,}4302-0{,}3205i$\\
+\midrule
+$\ket{\Phi(z)}$ & $-0{,}0937-0{,}0630i$ & $-0{,}2399+0{,}3351i$ & $-0{,}1648-0{,}1541i$ & $-0{,}8672+0{,}1203i$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Finalmente,
+\[
+\braket{\Phi(x)}{\Phi(z)}=\sum_k\conj{\Phi(x)_k}\,\Phi(z)_k=0{,}5399-0{,}2337i,\qquad
+\kappa_Q(x,z)=0{,}5399^2+0{,}2337^2=0{,}3461 ,
+\]
+el mismo valor que da Qiskit. Este número es la entrada $K_{12}$ de la matriz
+$40\times40$ del Set~III en el experimento (Sección~\ref{sec:k-experimento}).
+
+\parte{Parte 2. Cuántos disparos (Sección~\ref{sec:disparos})}
+
+En el chip, $0{,}3461$ es la probabilidad $p$ de obtener $00$ en el circuito de la
+Figura~\ref{fig:circuitoK}. Por la Proposición~\ref{prop:estimador}, con $R=1000$
+disparos la desviación típica de la estimación es
+\[
+\sqrt{\frac{p(1-p)}{R}}=\sqrt{\frac{0{,}3461\cdot0{,}6539}{1000}}=0{,}0150,
+\]
+así que la frecuencia observada saldría típicamente entre $0{,}331$ y $0{,}361$.
+Con los $50\,000$ disparos del experimento, la desviación típica baja a $0{,}0021$:
+el error de muestreo es ya mucho menor que $0{,}01$.
+
+
+% =====================================================================
+\section{En pocas palabras}
+% =====================================================================
+
+\begin{itemize}
+\item $x\mapsto\rho(x)$ es un mapa de características en $\Herm(2^n)$, y
+$\kappa_Q=\Tr(\rho(x)\rho(x'))$ es su producto interno: por eso es un kernel.
+\item Por el teorema del representante, la SVM solo necesita la matriz de kernel; el
+ordenador cuántico la estima midiendo $\mathcal{U}_\Phi(z)^\dagger\mathcal{U}_\Phi(x)$.
+\item Con $R$ disparos el error por entrada es del orden de $R^{-1/2}$.
+\item Si hay más datos que $4^n$, la matriz estimada casi nunca es semidefinida;
+poner a cero los autovalores negativos lo arregla y ayuda cuando hay pocos disparos.
+\item En el experimento de Havlíček et al., con $50\,000$ disparos el muestreo es
+irrelevante: la pérdida del Set~III es ruido del hardware.
+\item Pendiente: comparar con kernels clásicos sobre los mismos datos, ver qué pasa
+al aumentar el número de qubits y estudiar las limitaciones del método.
+\end{itemize}
+
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{Bibliografía}
+
+\bibitem{schuld2019prl} M.~Schuld y N.~Killoran, \emph{Quantum machine learning in
+feature Hilbert spaces}, Phys.\ Rev.\ Lett.\ \textbf{122} (2019), 040504.
+\url{https://doi.org/10.1103/PhysRevLett.122.040504}.
+
+\bibitem{havlicek2019nature} V.~Havlíček, A.~D.~Córcoles, K.~Temme, A.~W.~Harrow,
+A.~Kandala, J.~M.~Chow y J.~M.~Gambetta, \emph{Supervised learning with
+quantum-enhanced feature spaces}, Nature \textbf{567} (2019), 209--212.
+\url{https://doi.org/10.1038/s41586-019-0980-2}.
+
+\bibitem{havlicek2019sup} V.~Havlíček et al., \emph{Supervised learning with
+quantum-enhanced feature spaces. Supplementary Information}, material suplementario
+de Nature \textbf{567} (2019), 209--212. Se cita con la numeración de páginas del
+propio suplemento.
+
+\bibitem{nielsen2010quantum} M.~A.~Nielsen e I.~L.~Chuang, \emph{Quantum
+Computation and Quantum Information}, ed.\ del 10.º aniversario, Cambridge
+University Press, Cambridge, 2010.
+
+\bibitem{axler2020mira} S.~Axler, \emph{Measure, Integration \& Real Analysis},
+Graduate Texts in Mathematics~282, Springer, Cham, 2020 (acceso abierto).
+\url{https://doi.org/10.1007/978-3-030-33143-6}.
+
+\bibitem{aronszajn1950theory} N.~Aronszajn, \emph{Theory of reproducing kernels},
+Trans.\ Amer.\ Math.\ Soc.\ \textbf{68} (1950), 337--404.
+\url{https://doi.org/10.1090/S0002-9947-1950-0051437-7}.
+
+\bibitem{hofmann2008kernel} T.~Hofmann, B.~Schölkopf y A.~J.~Smola, \emph{Kernel
+methods in machine learning}, Ann.\ Statist.\ \textbf{36} (2008), n.º~3,
+1171--1220. Consultada la versión arXiv:math/0701907, cuya paginación difiere de
+la de la revista; se citan secciones y ecuaciones.
+
+\bibitem{schuld2019sup} M.~Schuld y N.~Killoran, \emph{Supplemental Material for
+the article ``Quantum machine learning in feature Hilbert spaces''}, material
+suplementario de Phys.\ Rev.\ Lett.\ \textbf{122} (2019), 040504.
+\url{http://link.aps.org/supplemental/10.1103/PhysRevLett.122.040504}.
+
+\bibitem{scholkopf2001representer} B.~Schölkopf, R.~Herbrich y A.~J.~Smola,
+\emph{A generalized representer theorem}, en \emph{Computational Learning Theory},
+Springer, 2001, 416--426. No consultado directamente; es la referencia del teorema
+del representante en Schuld y Killoran (2019).
+
+\bibitem{smolin2012efficient} J.~A.~Smolin, J.~M.~Gambetta y G.~Smith,
+\emph{Efficient method for computing the maximum-likelihood quantum state from
+measurements with additive Gaussian noise}, Phys.\ Rev.\ Lett.\ \textbf{108}
+(2012), 070502. No consultado directamente; citado en Havlíček et al.\ (2019).
+
+\bibitem{higham1988nearest} N.~J.~Higham, \emph{Computing a nearest symmetric
+positive semidefinite matrix}, Linear Algebra Appl.\ \textbf{103} (1988), 103--118.
+
+\bibitem{gentinetta2024complexity} G.~Gentinetta, A.~Thomsen, D.~Sutter y
+S.~Woerner, \emph{The complexity of quantum support vector machines}, Quantum
+\textbf{8} (2024), 1225.
+
+\bibitem{javadi2024qiskit} A.~Javadi-Abhari et al., \emph{Quantum computing with
+Qiskit}, arXiv:2405.08810 (2024).
+
+\bibitem{pedregosa2011scikit} F.~Pedregosa et al., \emph{Scikit-learn: Machine
+Learning in Python}, J.\ Mach.\ Learn.\ Res.\ \textbf{12} (2011), 2825--2830.
+
+\end{thebibliography}
+
+\end{document}
