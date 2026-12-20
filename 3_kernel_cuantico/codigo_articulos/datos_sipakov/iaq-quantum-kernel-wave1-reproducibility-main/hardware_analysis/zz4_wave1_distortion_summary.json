@@ -1,0 +1,22 @@
+{
+  "artifact_type": "zz4_wave1_distortion_summary",
+  "created_utc": "2026-07-09T16:26:30Z",
+  "analysis_mode": "direct_npy_loader_budget_safe_1024_shots",
+  "all_required_regimes_reported": true,
+  "regimes_reported": [
+    "H0",
+    "H1",
+    "H2"
+  ],
+  "statevector_kernel_path": "statevector_reference/zz4_K_all_all.npy",
+  "labels_path": "frozen_subset/hardware_subset_event_onset_next_1h.csv",
+  "metrics_path": "hardware_analysis/zz4_wave1_distortion_metrics.csv",
+  "failure_reasons": [],
+  "interpretation_policy": [
+    "Kernel-survival / hardware-distortion analysis only.",
+    "No quantum advantage claim.",
+    "No hardware classifier superiority claim.",
+    "RMA hardware remains DEFER.",
+    "Budget-safe Wave 1 used 1024 shots per circuit, not the originally planned 4096."
+  ]
+}
